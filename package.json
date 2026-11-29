@@ -56,7 +56,7 @@
 		"tsx": "^4.20.5",
 		"typescript": "^5.7.2",
 		"vite": "^6.3.5",
-		"vitest": "^4.1.4",
+		"vitest": "^4.1.12",
 		"web-vitals": "^4.2.4"
 	},
 	"lint-staged": {
