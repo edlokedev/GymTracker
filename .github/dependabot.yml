@@ -1,0 +1,30 @@
+# Dependency updates twice a month. Policy: Odin memory/decisions/autonomy-tiers.md
+# Patch+minor -> one grouped PR, auto-merged by ci.yml when CI passes (Tier 1).
+# Majors -> one PR each, left for the operator (Tier 2).
+version: 2
+updates:
+  - package-ecosystem: "bun"
+    directory: "/"
+    schedule:
+      interval: "cron"
+      cronjob: "0 9 1,15 * *" # 1st and 15th, 09:00 UTC
+    cooldown:
+      semver-patch-days: 3
+      semver-minor-days: 7
+      semver-major-days: 30
+    open-pull-requests-limit: 5
+    groups:
+      minor-and-patch:
+        update-types: ["minor", "patch"]
+    commit-message:
+      prefix: "chore(deps)"
+
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "monthly"
+    groups:
+      actions:
+        patterns: ["*"]
+    commit-message:
+      prefix: "chore(ci)"
