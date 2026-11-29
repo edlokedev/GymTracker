@@ -1,11 +1,13 @@
-# Monthly grouped dependency updates. Policy: Odin memory/decisions/autonomy-tiers.md
-# Patch+minor -> one grouped PR (Tier 1 once auto-merge is enabled). Majors -> own PRs (Tier 2).
+# Dependency updates twice a month. Policy: Odin memory/decisions/autonomy-tiers.md
+# Patch+minor -> one grouped PR, auto-merged by ci.yml when CI passes (Tier 1).
+# Majors -> one PR each, left for the operator (Tier 2).
 version: 2
 updates:
   - package-ecosystem: "bun"
     directory: "/"
     schedule:
-      interval: "monthly"
+      interval: "cron"
+      cronjob: "0 9 1,15 * *" # 1st and 15th, 09:00 UTC
     cooldown:
       semver-patch-days: 3
       semver-minor-days: 7

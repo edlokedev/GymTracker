@@ -1,4 +1,4 @@
-# Required check for Dependabot auto-merge. Policy: Odin memory/decisions/autonomy-tiers.md
+# CI + Dependabot patch/minor auto-merge (merges only after the ci job passes). Policy: Odin memory/decisions/autonomy-tiers.md
 name: ci
 on:
   pull_request:
@@ -25,3 +25,22 @@ jobs:
       - run: bun run build
         env:
           SERVER_PRESET: vercel
+
+  # Tier 1: auto-merge Dependabot patch/minor PRs once the ci job above passed.
+  # Majors and non-Dependabot PRs are never merged here.
+  automerge:
+    needs: ci
+    if: github.event_name == 'pull_request' && github.event.pull_request.user.login == 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - id: meta
+        uses: dependabot/fetch-metadata@v2
+      - if: steps.meta.outputs.update-type == 'version-update:semver-patch' || steps.meta.outputs.update-type == 'version-update:semver-minor'
+        run: gh pr merge --squash --delete-branch "$PR_URL"
+        env:
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
