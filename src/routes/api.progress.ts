@@ -1,4 +1,4 @@
-import { createServerFileRoute } from '@tanstack/react-start/server'
+import { createFileRoute, notFound as pageNotFound } from '@tanstack/react-router'
 import dayjs from 'dayjs'
 import { type PrivateHandlerContext, privateMethod } from '../lib/api/define-private-route'
 import { badRequest } from '../lib/api/errors'
@@ -55,6 +55,14 @@ export const getProgress = async ({ user, supabase, url }: PrivateHandlerContext
   }
 }
 
-export const ServerRoute = createServerFileRoute('/api/progress').methods({
-  GET: privateMethod(getProgress),
+export const Route = createFileRoute('/api/progress')({
+  // Page requests that reach this route (a method with no handler) 404, as before.
+  beforeLoad: () => {
+    throw pageNotFound()
+  },
+  server: {
+    handlers: {
+      GET: privateMethod(getProgress),
+    },
+  },
 })

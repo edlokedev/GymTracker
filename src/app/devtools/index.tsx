@@ -1,4 +1,4 @@
-import { TanstackDevtools } from '@tanstack/react-devtools'
+import { TanStackDevtools } from '@tanstack/react-devtools'
 import { ReactQueryDevtoolsPanel } from '@tanstack/react-query-devtools'
 import { TanStackRouterDevtoolsPanel } from '@tanstack/react-router-devtools'
 
@@ -10,7 +10,7 @@ import { TanStackRouterDevtoolsPanel } from '@tanstack/react-router-devtools'
 
 export default function DevtoolsPanel() {
   return (
-    <TanstackDevtools
+    <TanStackDevtools
       config={{ position: 'bottom-left' }}
       plugins={[
         {

@@ -1,4 +1,4 @@
-import { createServerFileRoute } from '@tanstack/react-start/server'
+import { createFileRoute, notFound as pageNotFound } from '@tanstack/react-router'
 import type { PrivateHandlerContext } from '../lib/api/define-private-route'
 import { privateMethod } from '../lib/api/define-private-route'
 import { workoutSessionQueries } from '../lib/supabase/queries/workout-sessions'
@@ -12,8 +12,16 @@ const getWorkoutLocations = async ({ supabase }: PrivateHandlerContext) => {
   return workoutSessionQueries.listDistinctLocationNames(supabase)
 }
 
-export const ServerRoute = createServerFileRoute('/api/workout-locations').methods({
-  GET: privateMethod(getWorkoutLocations, {
-    extraHeaders: { 'Cache-Control': 'private, no-store' },
-  }),
+export const Route = createFileRoute('/api/workout-locations')({
+  // Page requests that reach this route (a method with no handler) 404, as before.
+  beforeLoad: () => {
+    throw pageNotFound()
+  },
+  server: {
+    handlers: {
+      GET: privateMethod(getWorkoutLocations, {
+        extraHeaders: { 'Cache-Control': 'private, no-store' },
+      }),
+    },
+  },
 })

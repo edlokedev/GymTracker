@@ -52,7 +52,10 @@ export const Route = createRootRouteWithContext<RouterAppContext>()({
   }),
 
   shellComponent: RootDocument,
-  errorComponent: ({ error, reset }) => <GlobalErrorBoundary error={error} reset={reset} />,
+  // Router 1.170 types `error` as unknown; a non-Error shows the "Unknown Error" fallback.
+  errorComponent: ({ error, reset }) => (
+    <GlobalErrorBoundary error={error instanceof Error ? error : new Error()} reset={reset} />
+  ),
 })
 
 function RootDocument({ children }: { children: React.ReactNode }) {

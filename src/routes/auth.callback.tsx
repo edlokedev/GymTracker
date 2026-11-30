@@ -1,4 +1,4 @@
-import { createServerFileRoute } from '@tanstack/react-start/server'
+import { createFileRoute, notFound as pageNotFound } from '@tanstack/react-router'
 import { mergeSetCookies } from '../lib/api/cookies'
 import { getSupabaseServerClient } from '../lib/supabase/server'
 
@@ -61,6 +61,14 @@ export async function getAuthCallback({ request }: { request: Request }) {
   return new Response(null, { status: 302, headers })
 }
 
-export const ServerRoute = createServerFileRoute('/auth/callback').methods({
-  GET: getAuthCallback,
+export const Route = createFileRoute('/auth/callback')({
+  // Page requests that reach this route (a method with no handler) 404, as before.
+  beforeLoad: () => {
+    throw pageNotFound()
+  },
+  server: {
+    handlers: {
+      GET: getAuthCallback,
+    },
+  },
 })

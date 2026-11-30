@@ -4,8 +4,12 @@
 //
 // Route-file usage:
 //
-//   export const ServerRoute = createServerFileRoute('/api/equipment-types').methods({
-//     GET: publicMethod(async ({ supabase }) => { ... }),
+//   export const Route = createFileRoute('/api/equipment-types')({
+//     server: {
+//       handlers: {
+//         GET: publicMethod(async ({ supabase }) => { ... }),
+//       },
+//     },
 //   })
 //
 // To short-circuit with a typed HTTP status, throw via `notFound()`,

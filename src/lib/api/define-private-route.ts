@@ -2,14 +2,17 @@
 // auth gate, cookie merge, JSON envelope, and typed-error → HTTP-status
 // mapping that every private route used to re-implement.
 //
-// The TanStack file router does static AST analysis on `src/routes/api.*.ts`
-// and requires the literal `createServerFileRoute('/api/...').methods({...})`
-// call to be present in the route file. So this module exports a per-handler
-// wrapper rather than a per-route wrapper:
+// The route file must call `createFileRoute` with the literal path, and the
+// method map lives under `server.handlers`. So this module exports a
+// per-handler wrapper rather than a per-route wrapper:
 //
-//   export const ServerRoute = createServerFileRoute('/api/workout-sessions').methods({
-//     GET:  privateMethod(async ({ user, supabase, url }) => { ... }),
-//     POST: privateMethod(async ({ user, supabase, request }) => { ... }),
+//   export const Route = createFileRoute('/api/workout-sessions')({
+//     server: {
+//       handlers: {
+//         GET:  privateMethod(async ({ user, supabase, url }) => { ... }),
+//         POST: privateMethod(async ({ user, supabase, request }) => { ... }),
+//       },
+//     },
 //   })
 //
 // Identity is ALWAYS derived from the Supabase session on the request.

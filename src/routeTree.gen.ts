@@ -8,56 +8,37 @@
 // You should NOT make any changes in this file as it will be overwritten.
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
-import { createServerRootRoute } from '@tanstack/react-start/server'
-
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as WorkoutsRouteImport } from './routes/workouts'
-import { Route as WorkoutRouteImport } from './routes/workout'
-import { Route as ProgressRouteImport } from './routes/progress'
-import { Route as HistoryRouteImport } from './routes/history'
-import { Route as ExercisesRouteImport } from './routes/exercises'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as ExercisesRouteImport } from './routes/exercises'
+import { Route as HistoryRouteImport } from './routes/history'
+import { Route as ProgressRouteImport } from './routes/progress'
+import { Route as WorkoutRouteImport } from './routes/workout'
+import { Route as WorkoutsRouteImport } from './routes/workouts'
+import { Route as ApiCalendarDataRouteImport } from './routes/api.calendar-data'
+import { Route as ApiEquipmentTypesRouteImport } from './routes/api.equipment-types'
+import { Route as ApiExerciseCategoriesRouteImport } from './routes/api.exercise-categories'
+import { Route as ApiExerciseFavoritesRouteImport } from './routes/api.exercise-favorites'
+import { Route as ApiMuscleGroupsRouteImport } from './routes/api.muscle-groups'
+import { Route as ApiNextWorkoutRouteImport } from './routes/api.next-workout'
+import { Route as ApiProgressRouteImport } from './routes/api.progress'
+import { Route as ApiWorkoutDetailsRouteImport } from './routes/api.workout-details'
+import { Route as ApiWorkoutLocationsRouteImport } from './routes/api.workout-locations'
+import { Route as ApiWorkoutSessionsRouteImport } from './routes/api.workout-sessions'
+import { Route as ApiWorkoutSetsRouteImport } from './routes/api.workout-sets'
+import { Route as ApiWorkoutTemplatesRouteImport } from './routes/api.workout-templates'
+import { Route as AuthCallbackRouteImport } from './routes/auth.callback'
 import { Route as WorkoutsIndexRouteImport } from './routes/workouts.index'
 import { Route as WorkoutsNewRouteImport } from './routes/workouts.new'
+import { Route as ApiExercisesCustomRouteImport } from './routes/api.exercises.custom'
+import { Route as ApiExercisesRecentRouteImport } from './routes/api.exercises.recent'
+import { Route as ApiExercisesSearchRouteImport } from './routes/api.exercises.search'
+import { Route as ApiExercisesSuggestedRouteImport } from './routes/api.exercises.suggested'
 import { Route as WorkoutsTemplateIdEditRouteImport } from './routes/workouts.$templateId.edit'
-import { ServerRoute as AuthCallbackServerRouteImport } from './routes/auth.callback'
-import { ServerRoute as ApiWorkoutTemplatesServerRouteImport } from './routes/api.workout-templates'
-import { ServerRoute as ApiWorkoutSetsServerRouteImport } from './routes/api.workout-sets'
-import { ServerRoute as ApiWorkoutSessionsServerRouteImport } from './routes/api.workout-sessions'
-import { ServerRoute as ApiWorkoutLocationsServerRouteImport } from './routes/api.workout-locations'
-import { ServerRoute as ApiWorkoutDetailsServerRouteImport } from './routes/api.workout-details'
-import { ServerRoute as ApiProgressServerRouteImport } from './routes/api.progress'
-import { ServerRoute as ApiNextWorkoutServerRouteImport } from './routes/api.next-workout'
-import { ServerRoute as ApiMuscleGroupsServerRouteImport } from './routes/api.muscle-groups'
-import { ServerRoute as ApiExerciseFavoritesServerRouteImport } from './routes/api.exercise-favorites'
-import { ServerRoute as ApiExerciseCategoriesServerRouteImport } from './routes/api.exercise-categories'
-import { ServerRoute as ApiEquipmentTypesServerRouteImport } from './routes/api.equipment-types'
-import { ServerRoute as ApiCalendarDataServerRouteImport } from './routes/api.calendar-data'
-import { ServerRoute as ApiExercisesSuggestedServerRouteImport } from './routes/api.exercises.suggested'
-import { ServerRoute as ApiExercisesSearchServerRouteImport } from './routes/api.exercises.search'
-import { ServerRoute as ApiExercisesRecentServerRouteImport } from './routes/api.exercises.recent'
-import { ServerRoute as ApiExercisesCustomServerRouteImport } from './routes/api.exercises.custom'
 
-const rootServerRouteImport = createServerRootRoute()
-
-const WorkoutsRoute = WorkoutsRouteImport.update({
-  id: '/workouts',
-  path: '/workouts',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const WorkoutRoute = WorkoutRouteImport.update({
-  id: '/workout',
-  path: '/workout',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ProgressRoute = ProgressRouteImport.update({
-  id: '/progress',
-  path: '/progress',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const HistoryRoute = HistoryRouteImport.update({
-  id: '/history',
-  path: '/history',
+const IndexRoute = IndexRouteImport.update({
+  id: '/',
+  path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ExercisesRoute = ExercisesRouteImport.update({
@@ -65,9 +46,89 @@ const ExercisesRoute = ExercisesRouteImport.update({
   path: '/exercises',
   getParentRoute: () => rootRouteImport,
 } as any)
-const IndexRoute = IndexRouteImport.update({
-  id: '/',
-  path: '/',
+const HistoryRoute = HistoryRouteImport.update({
+  id: '/history',
+  path: '/history',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ProgressRoute = ProgressRouteImport.update({
+  id: '/progress',
+  path: '/progress',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const WorkoutRoute = WorkoutRouteImport.update({
+  id: '/workout',
+  path: '/workout',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const WorkoutsRoute = WorkoutsRouteImport.update({
+  id: '/workouts',
+  path: '/workouts',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiCalendarDataRoute = ApiCalendarDataRouteImport.update({
+  id: '/api/calendar-data',
+  path: '/api/calendar-data',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiEquipmentTypesRoute = ApiEquipmentTypesRouteImport.update({
+  id: '/api/equipment-types',
+  path: '/api/equipment-types',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiExerciseCategoriesRoute = ApiExerciseCategoriesRouteImport.update({
+  id: '/api/exercise-categories',
+  path: '/api/exercise-categories',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiExerciseFavoritesRoute = ApiExerciseFavoritesRouteImport.update({
+  id: '/api/exercise-favorites',
+  path: '/api/exercise-favorites',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiMuscleGroupsRoute = ApiMuscleGroupsRouteImport.update({
+  id: '/api/muscle-groups',
+  path: '/api/muscle-groups',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiNextWorkoutRoute = ApiNextWorkoutRouteImport.update({
+  id: '/api/next-workout',
+  path: '/api/next-workout',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiProgressRoute = ApiProgressRouteImport.update({
+  id: '/api/progress',
+  path: '/api/progress',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiWorkoutDetailsRoute = ApiWorkoutDetailsRouteImport.update({
+  id: '/api/workout-details',
+  path: '/api/workout-details',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiWorkoutLocationsRoute = ApiWorkoutLocationsRouteImport.update({
+  id: '/api/workout-locations',
+  path: '/api/workout-locations',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiWorkoutSessionsRoute = ApiWorkoutSessionsRouteImport.update({
+  id: '/api/workout-sessions',
+  path: '/api/workout-sessions',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiWorkoutSetsRoute = ApiWorkoutSetsRouteImport.update({
+  id: '/api/workout-sets',
+  path: '/api/workout-sets',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiWorkoutTemplatesRoute = ApiWorkoutTemplatesRouteImport.update({
+  id: '/api/workout-templates',
+  path: '/api/workout-templates',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthCallbackRoute = AuthCallbackRouteImport.update({
+  id: '/auth/callback',
+  path: '/auth/callback',
   getParentRoute: () => rootRouteImport,
 } as any)
 const WorkoutsIndexRoute = WorkoutsIndexRouteImport.update({
@@ -80,105 +141,31 @@ const WorkoutsNewRoute = WorkoutsNewRouteImport.update({
   path: '/new',
   getParentRoute: () => WorkoutsRoute,
 } as any)
+const ApiExercisesCustomRoute = ApiExercisesCustomRouteImport.update({
+  id: '/api/exercises/custom',
+  path: '/api/exercises/custom',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiExercisesRecentRoute = ApiExercisesRecentRouteImport.update({
+  id: '/api/exercises/recent',
+  path: '/api/exercises/recent',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiExercisesSearchRoute = ApiExercisesSearchRouteImport.update({
+  id: '/api/exercises/search',
+  path: '/api/exercises/search',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiExercisesSuggestedRoute = ApiExercisesSuggestedRouteImport.update({
+  id: '/api/exercises/suggested',
+  path: '/api/exercises/suggested',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const WorkoutsTemplateIdEditRoute = WorkoutsTemplateIdEditRouteImport.update({
   id: '/$templateId/edit',
   path: '/$templateId/edit',
   getParentRoute: () => WorkoutsRoute,
 } as any)
-const AuthCallbackServerRoute = AuthCallbackServerRouteImport.update({
-  id: '/auth/callback',
-  path: '/auth/callback',
-  getParentRoute: () => rootServerRouteImport,
-} as any)
-const ApiWorkoutTemplatesServerRoute =
-  ApiWorkoutTemplatesServerRouteImport.update({
-    id: '/api/workout-templates',
-    path: '/api/workout-templates',
-    getParentRoute: () => rootServerRouteImport,
-  } as any)
-const ApiWorkoutSetsServerRoute = ApiWorkoutSetsServerRouteImport.update({
-  id: '/api/workout-sets',
-  path: '/api/workout-sets',
-  getParentRoute: () => rootServerRouteImport,
-} as any)
-const ApiWorkoutSessionsServerRoute =
-  ApiWorkoutSessionsServerRouteImport.update({
-    id: '/api/workout-sessions',
-    path: '/api/workout-sessions',
-    getParentRoute: () => rootServerRouteImport,
-  } as any)
-const ApiWorkoutLocationsServerRoute =
-  ApiWorkoutLocationsServerRouteImport.update({
-    id: '/api/workout-locations',
-    path: '/api/workout-locations',
-    getParentRoute: () => rootServerRouteImport,
-  } as any)
-const ApiWorkoutDetailsServerRoute = ApiWorkoutDetailsServerRouteImport.update({
-  id: '/api/workout-details',
-  path: '/api/workout-details',
-  getParentRoute: () => rootServerRouteImport,
-} as any)
-const ApiProgressServerRoute = ApiProgressServerRouteImport.update({
-  id: '/api/progress',
-  path: '/api/progress',
-  getParentRoute: () => rootServerRouteImport,
-} as any)
-const ApiNextWorkoutServerRoute = ApiNextWorkoutServerRouteImport.update({
-  id: '/api/next-workout',
-  path: '/api/next-workout',
-  getParentRoute: () => rootServerRouteImport,
-} as any)
-const ApiMuscleGroupsServerRoute = ApiMuscleGroupsServerRouteImport.update({
-  id: '/api/muscle-groups',
-  path: '/api/muscle-groups',
-  getParentRoute: () => rootServerRouteImport,
-} as any)
-const ApiExerciseFavoritesServerRoute =
-  ApiExerciseFavoritesServerRouteImport.update({
-    id: '/api/exercise-favorites',
-    path: '/api/exercise-favorites',
-    getParentRoute: () => rootServerRouteImport,
-  } as any)
-const ApiExerciseCategoriesServerRoute =
-  ApiExerciseCategoriesServerRouteImport.update({
-    id: '/api/exercise-categories',
-    path: '/api/exercise-categories',
-    getParentRoute: () => rootServerRouteImport,
-  } as any)
-const ApiEquipmentTypesServerRoute = ApiEquipmentTypesServerRouteImport.update({
-  id: '/api/equipment-types',
-  path: '/api/equipment-types',
-  getParentRoute: () => rootServerRouteImport,
-} as any)
-const ApiCalendarDataServerRoute = ApiCalendarDataServerRouteImport.update({
-  id: '/api/calendar-data',
-  path: '/api/calendar-data',
-  getParentRoute: () => rootServerRouteImport,
-} as any)
-const ApiExercisesSuggestedServerRoute =
-  ApiExercisesSuggestedServerRouteImport.update({
-    id: '/api/exercises/suggested',
-    path: '/api/exercises/suggested',
-    getParentRoute: () => rootServerRouteImport,
-  } as any)
-const ApiExercisesSearchServerRoute =
-  ApiExercisesSearchServerRouteImport.update({
-    id: '/api/exercises/search',
-    path: '/api/exercises/search',
-    getParentRoute: () => rootServerRouteImport,
-  } as any)
-const ApiExercisesRecentServerRoute =
-  ApiExercisesRecentServerRouteImport.update({
-    id: '/api/exercises/recent',
-    path: '/api/exercises/recent',
-    getParentRoute: () => rootServerRouteImport,
-  } as any)
-const ApiExercisesCustomServerRoute =
-  ApiExercisesCustomServerRouteImport.update({
-    id: '/api/exercises/custom',
-    path: '/api/exercises/custom',
-    getParentRoute: () => rootServerRouteImport,
-  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -187,8 +174,25 @@ export interface FileRoutesByFullPath {
   '/progress': typeof ProgressRoute
   '/workout': typeof WorkoutRoute
   '/workouts': typeof WorkoutsRouteWithChildren
+  '/api/calendar-data': typeof ApiCalendarDataRoute
+  '/api/equipment-types': typeof ApiEquipmentTypesRoute
+  '/api/exercise-categories': typeof ApiExerciseCategoriesRoute
+  '/api/exercise-favorites': typeof ApiExerciseFavoritesRoute
+  '/api/muscle-groups': typeof ApiMuscleGroupsRoute
+  '/api/next-workout': typeof ApiNextWorkoutRoute
+  '/api/progress': typeof ApiProgressRoute
+  '/api/workout-details': typeof ApiWorkoutDetailsRoute
+  '/api/workout-locations': typeof ApiWorkoutLocationsRoute
+  '/api/workout-sessions': typeof ApiWorkoutSessionsRoute
+  '/api/workout-sets': typeof ApiWorkoutSetsRoute
+  '/api/workout-templates': typeof ApiWorkoutTemplatesRoute
+  '/auth/callback': typeof AuthCallbackRoute
   '/workouts/new': typeof WorkoutsNewRoute
   '/workouts/': typeof WorkoutsIndexRoute
+  '/api/exercises/custom': typeof ApiExercisesCustomRoute
+  '/api/exercises/recent': typeof ApiExercisesRecentRoute
+  '/api/exercises/search': typeof ApiExercisesSearchRoute
+  '/api/exercises/suggested': typeof ApiExercisesSuggestedRoute
   '/workouts/$templateId/edit': typeof WorkoutsTemplateIdEditRoute
 }
 export interface FileRoutesByTo {
@@ -197,8 +201,25 @@ export interface FileRoutesByTo {
   '/history': typeof HistoryRoute
   '/progress': typeof ProgressRoute
   '/workout': typeof WorkoutRoute
+  '/api/calendar-data': typeof ApiCalendarDataRoute
+  '/api/equipment-types': typeof ApiEquipmentTypesRoute
+  '/api/exercise-categories': typeof ApiExerciseCategoriesRoute
+  '/api/exercise-favorites': typeof ApiExerciseFavoritesRoute
+  '/api/muscle-groups': typeof ApiMuscleGroupsRoute
+  '/api/next-workout': typeof ApiNextWorkoutRoute
+  '/api/progress': typeof ApiProgressRoute
+  '/api/workout-details': typeof ApiWorkoutDetailsRoute
+  '/api/workout-locations': typeof ApiWorkoutLocationsRoute
+  '/api/workout-sessions': typeof ApiWorkoutSessionsRoute
+  '/api/workout-sets': typeof ApiWorkoutSetsRoute
+  '/api/workout-templates': typeof ApiWorkoutTemplatesRoute
+  '/auth/callback': typeof AuthCallbackRoute
   '/workouts/new': typeof WorkoutsNewRoute
   '/workouts': typeof WorkoutsIndexRoute
+  '/api/exercises/custom': typeof ApiExercisesCustomRoute
+  '/api/exercises/recent': typeof ApiExercisesRecentRoute
+  '/api/exercises/search': typeof ApiExercisesSearchRoute
+  '/api/exercises/suggested': typeof ApiExercisesSuggestedRoute
   '/workouts/$templateId/edit': typeof WorkoutsTemplateIdEditRoute
 }
 export interface FileRoutesById {
@@ -209,8 +230,25 @@ export interface FileRoutesById {
   '/progress': typeof ProgressRoute
   '/workout': typeof WorkoutRoute
   '/workouts': typeof WorkoutsRouteWithChildren
+  '/api/calendar-data': typeof ApiCalendarDataRoute
+  '/api/equipment-types': typeof ApiEquipmentTypesRoute
+  '/api/exercise-categories': typeof ApiExerciseCategoriesRoute
+  '/api/exercise-favorites': typeof ApiExerciseFavoritesRoute
+  '/api/muscle-groups': typeof ApiMuscleGroupsRoute
+  '/api/next-workout': typeof ApiNextWorkoutRoute
+  '/api/progress': typeof ApiProgressRoute
+  '/api/workout-details': typeof ApiWorkoutDetailsRoute
+  '/api/workout-locations': typeof ApiWorkoutLocationsRoute
+  '/api/workout-sessions': typeof ApiWorkoutSessionsRoute
+  '/api/workout-sets': typeof ApiWorkoutSetsRoute
+  '/api/workout-templates': typeof ApiWorkoutTemplatesRoute
+  '/auth/callback': typeof AuthCallbackRoute
   '/workouts/new': typeof WorkoutsNewRoute
   '/workouts/': typeof WorkoutsIndexRoute
+  '/api/exercises/custom': typeof ApiExercisesCustomRoute
+  '/api/exercises/recent': typeof ApiExercisesRecentRoute
+  '/api/exercises/search': typeof ApiExercisesSearchRoute
+  '/api/exercises/suggested': typeof ApiExercisesSuggestedRoute
   '/workouts/$templateId/edit': typeof WorkoutsTemplateIdEditRoute
 }
 export interface FileRouteTypes {
@@ -222,8 +260,25 @@ export interface FileRouteTypes {
     | '/progress'
     | '/workout'
     | '/workouts'
+    | '/api/calendar-data'
+    | '/api/equipment-types'
+    | '/api/exercise-categories'
+    | '/api/exercise-favorites'
+    | '/api/muscle-groups'
+    | '/api/next-workout'
+    | '/api/progress'
+    | '/api/workout-details'
+    | '/api/workout-locations'
+    | '/api/workout-sessions'
+    | '/api/workout-sets'
+    | '/api/workout-templates'
+    | '/auth/callback'
     | '/workouts/new'
     | '/workouts/'
+    | '/api/exercises/custom'
+    | '/api/exercises/recent'
+    | '/api/exercises/search'
+    | '/api/exercises/suggested'
     | '/workouts/$templateId/edit'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -232,8 +287,25 @@ export interface FileRouteTypes {
     | '/history'
     | '/progress'
     | '/workout'
+    | '/api/calendar-data'
+    | '/api/equipment-types'
+    | '/api/exercise-categories'
+    | '/api/exercise-favorites'
+    | '/api/muscle-groups'
+    | '/api/next-workout'
+    | '/api/progress'
+    | '/api/workout-details'
+    | '/api/workout-locations'
+    | '/api/workout-sessions'
+    | '/api/workout-sets'
+    | '/api/workout-templates'
+    | '/auth/callback'
     | '/workouts/new'
     | '/workouts'
+    | '/api/exercises/custom'
+    | '/api/exercises/recent'
+    | '/api/exercises/search'
+    | '/api/exercises/suggested'
     | '/workouts/$templateId/edit'
   id:
     | '__root__'
@@ -243,8 +315,25 @@ export interface FileRouteTypes {
     | '/progress'
     | '/workout'
     | '/workouts'
+    | '/api/calendar-data'
+    | '/api/equipment-types'
+    | '/api/exercise-categories'
+    | '/api/exercise-favorites'
+    | '/api/muscle-groups'
+    | '/api/next-workout'
+    | '/api/progress'
+    | '/api/workout-details'
+    | '/api/workout-locations'
+    | '/api/workout-sessions'
+    | '/api/workout-sets'
+    | '/api/workout-templates'
+    | '/auth/callback'
     | '/workouts/new'
     | '/workouts/'
+    | '/api/exercises/custom'
+    | '/api/exercises/recent'
+    | '/api/exercises/search'
+    | '/api/exercises/suggested'
     | '/workouts/$templateId/edit'
   fileRoutesById: FileRoutesById
 }
@@ -255,173 +344,32 @@ export interface RootRouteChildren {
   ProgressRoute: typeof ProgressRoute
   WorkoutRoute: typeof WorkoutRoute
   WorkoutsRoute: typeof WorkoutsRouteWithChildren
-}
-export interface FileServerRoutesByFullPath {
-  '/api/calendar-data': typeof ApiCalendarDataServerRoute
-  '/api/equipment-types': typeof ApiEquipmentTypesServerRoute
-  '/api/exercise-categories': typeof ApiExerciseCategoriesServerRoute
-  '/api/exercise-favorites': typeof ApiExerciseFavoritesServerRoute
-  '/api/muscle-groups': typeof ApiMuscleGroupsServerRoute
-  '/api/next-workout': typeof ApiNextWorkoutServerRoute
-  '/api/progress': typeof ApiProgressServerRoute
-  '/api/workout-details': typeof ApiWorkoutDetailsServerRoute
-  '/api/workout-locations': typeof ApiWorkoutLocationsServerRoute
-  '/api/workout-sessions': typeof ApiWorkoutSessionsServerRoute
-  '/api/workout-sets': typeof ApiWorkoutSetsServerRoute
-  '/api/workout-templates': typeof ApiWorkoutTemplatesServerRoute
-  '/auth/callback': typeof AuthCallbackServerRoute
-  '/api/exercises/custom': typeof ApiExercisesCustomServerRoute
-  '/api/exercises/recent': typeof ApiExercisesRecentServerRoute
-  '/api/exercises/search': typeof ApiExercisesSearchServerRoute
-  '/api/exercises/suggested': typeof ApiExercisesSuggestedServerRoute
-}
-export interface FileServerRoutesByTo {
-  '/api/calendar-data': typeof ApiCalendarDataServerRoute
-  '/api/equipment-types': typeof ApiEquipmentTypesServerRoute
-  '/api/exercise-categories': typeof ApiExerciseCategoriesServerRoute
-  '/api/exercise-favorites': typeof ApiExerciseFavoritesServerRoute
-  '/api/muscle-groups': typeof ApiMuscleGroupsServerRoute
-  '/api/next-workout': typeof ApiNextWorkoutServerRoute
-  '/api/progress': typeof ApiProgressServerRoute
-  '/api/workout-details': typeof ApiWorkoutDetailsServerRoute
-  '/api/workout-locations': typeof ApiWorkoutLocationsServerRoute
-  '/api/workout-sessions': typeof ApiWorkoutSessionsServerRoute
-  '/api/workout-sets': typeof ApiWorkoutSetsServerRoute
-  '/api/workout-templates': typeof ApiWorkoutTemplatesServerRoute
-  '/auth/callback': typeof AuthCallbackServerRoute
-  '/api/exercises/custom': typeof ApiExercisesCustomServerRoute
-  '/api/exercises/recent': typeof ApiExercisesRecentServerRoute
-  '/api/exercises/search': typeof ApiExercisesSearchServerRoute
-  '/api/exercises/suggested': typeof ApiExercisesSuggestedServerRoute
-}
-export interface FileServerRoutesById {
-  __root__: typeof rootServerRouteImport
-  '/api/calendar-data': typeof ApiCalendarDataServerRoute
-  '/api/equipment-types': typeof ApiEquipmentTypesServerRoute
-  '/api/exercise-categories': typeof ApiExerciseCategoriesServerRoute
-  '/api/exercise-favorites': typeof ApiExerciseFavoritesServerRoute
-  '/api/muscle-groups': typeof ApiMuscleGroupsServerRoute
-  '/api/next-workout': typeof ApiNextWorkoutServerRoute
-  '/api/progress': typeof ApiProgressServerRoute
-  '/api/workout-details': typeof ApiWorkoutDetailsServerRoute
-  '/api/workout-locations': typeof ApiWorkoutLocationsServerRoute
-  '/api/workout-sessions': typeof ApiWorkoutSessionsServerRoute
-  '/api/workout-sets': typeof ApiWorkoutSetsServerRoute
-  '/api/workout-templates': typeof ApiWorkoutTemplatesServerRoute
-  '/auth/callback': typeof AuthCallbackServerRoute
-  '/api/exercises/custom': typeof ApiExercisesCustomServerRoute
-  '/api/exercises/recent': typeof ApiExercisesRecentServerRoute
-  '/api/exercises/search': typeof ApiExercisesSearchServerRoute
-  '/api/exercises/suggested': typeof ApiExercisesSuggestedServerRoute
-}
-export interface FileServerRouteTypes {
-  fileServerRoutesByFullPath: FileServerRoutesByFullPath
-  fullPaths:
-    | '/api/calendar-data'
-    | '/api/equipment-types'
-    | '/api/exercise-categories'
-    | '/api/exercise-favorites'
-    | '/api/muscle-groups'
-    | '/api/next-workout'
-    | '/api/progress'
-    | '/api/workout-details'
-    | '/api/workout-locations'
-    | '/api/workout-sessions'
-    | '/api/workout-sets'
-    | '/api/workout-templates'
-    | '/auth/callback'
-    | '/api/exercises/custom'
-    | '/api/exercises/recent'
-    | '/api/exercises/search'
-    | '/api/exercises/suggested'
-  fileServerRoutesByTo: FileServerRoutesByTo
-  to:
-    | '/api/calendar-data'
-    | '/api/equipment-types'
-    | '/api/exercise-categories'
-    | '/api/exercise-favorites'
-    | '/api/muscle-groups'
-    | '/api/next-workout'
-    | '/api/progress'
-    | '/api/workout-details'
-    | '/api/workout-locations'
-    | '/api/workout-sessions'
-    | '/api/workout-sets'
-    | '/api/workout-templates'
-    | '/auth/callback'
-    | '/api/exercises/custom'
-    | '/api/exercises/recent'
-    | '/api/exercises/search'
-    | '/api/exercises/suggested'
-  id:
-    | '__root__'
-    | '/api/calendar-data'
-    | '/api/equipment-types'
-    | '/api/exercise-categories'
-    | '/api/exercise-favorites'
-    | '/api/muscle-groups'
-    | '/api/next-workout'
-    | '/api/progress'
-    | '/api/workout-details'
-    | '/api/workout-locations'
-    | '/api/workout-sessions'
-    | '/api/workout-sets'
-    | '/api/workout-templates'
-    | '/auth/callback'
-    | '/api/exercises/custom'
-    | '/api/exercises/recent'
-    | '/api/exercises/search'
-    | '/api/exercises/suggested'
-  fileServerRoutesById: FileServerRoutesById
-}
-export interface RootServerRouteChildren {
-  ApiCalendarDataServerRoute: typeof ApiCalendarDataServerRoute
-  ApiEquipmentTypesServerRoute: typeof ApiEquipmentTypesServerRoute
-  ApiExerciseCategoriesServerRoute: typeof ApiExerciseCategoriesServerRoute
-  ApiExerciseFavoritesServerRoute: typeof ApiExerciseFavoritesServerRoute
-  ApiMuscleGroupsServerRoute: typeof ApiMuscleGroupsServerRoute
-  ApiNextWorkoutServerRoute: typeof ApiNextWorkoutServerRoute
-  ApiProgressServerRoute: typeof ApiProgressServerRoute
-  ApiWorkoutDetailsServerRoute: typeof ApiWorkoutDetailsServerRoute
-  ApiWorkoutLocationsServerRoute: typeof ApiWorkoutLocationsServerRoute
-  ApiWorkoutSessionsServerRoute: typeof ApiWorkoutSessionsServerRoute
-  ApiWorkoutSetsServerRoute: typeof ApiWorkoutSetsServerRoute
-  ApiWorkoutTemplatesServerRoute: typeof ApiWorkoutTemplatesServerRoute
-  AuthCallbackServerRoute: typeof AuthCallbackServerRoute
-  ApiExercisesCustomServerRoute: typeof ApiExercisesCustomServerRoute
-  ApiExercisesRecentServerRoute: typeof ApiExercisesRecentServerRoute
-  ApiExercisesSearchServerRoute: typeof ApiExercisesSearchServerRoute
-  ApiExercisesSuggestedServerRoute: typeof ApiExercisesSuggestedServerRoute
+  ApiCalendarDataRoute: typeof ApiCalendarDataRoute
+  ApiEquipmentTypesRoute: typeof ApiEquipmentTypesRoute
+  ApiExerciseCategoriesRoute: typeof ApiExerciseCategoriesRoute
+  ApiExerciseFavoritesRoute: typeof ApiExerciseFavoritesRoute
+  ApiMuscleGroupsRoute: typeof ApiMuscleGroupsRoute
+  ApiNextWorkoutRoute: typeof ApiNextWorkoutRoute
+  ApiProgressRoute: typeof ApiProgressRoute
+  ApiWorkoutDetailsRoute: typeof ApiWorkoutDetailsRoute
+  ApiWorkoutLocationsRoute: typeof ApiWorkoutLocationsRoute
+  ApiWorkoutSessionsRoute: typeof ApiWorkoutSessionsRoute
+  ApiWorkoutSetsRoute: typeof ApiWorkoutSetsRoute
+  ApiWorkoutTemplatesRoute: typeof ApiWorkoutTemplatesRoute
+  AuthCallbackRoute: typeof AuthCallbackRoute
+  ApiExercisesCustomRoute: typeof ApiExercisesCustomRoute
+  ApiExercisesRecentRoute: typeof ApiExercisesRecentRoute
+  ApiExercisesSearchRoute: typeof ApiExercisesSearchRoute
+  ApiExercisesSuggestedRoute: typeof ApiExercisesSuggestedRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/workouts': {
-      id: '/workouts'
-      path: '/workouts'
-      fullPath: '/workouts'
-      preLoaderRoute: typeof WorkoutsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/workout': {
-      id: '/workout'
-      path: '/workout'
-      fullPath: '/workout'
-      preLoaderRoute: typeof WorkoutRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/progress': {
-      id: '/progress'
-      path: '/progress'
-      fullPath: '/progress'
-      preLoaderRoute: typeof ProgressRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/history': {
-      id: '/history'
-      path: '/history'
-      fullPath: '/history'
-      preLoaderRoute: typeof HistoryRouteImport
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/exercises': {
@@ -431,11 +379,123 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ExercisesRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/': {
-      id: '/'
-      path: '/'
-      fullPath: '/'
-      preLoaderRoute: typeof IndexRouteImport
+    '/history': {
+      id: '/history'
+      path: '/history'
+      fullPath: '/history'
+      preLoaderRoute: typeof HistoryRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/progress': {
+      id: '/progress'
+      path: '/progress'
+      fullPath: '/progress'
+      preLoaderRoute: typeof ProgressRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/workout': {
+      id: '/workout'
+      path: '/workout'
+      fullPath: '/workout'
+      preLoaderRoute: typeof WorkoutRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/workouts': {
+      id: '/workouts'
+      path: '/workouts'
+      fullPath: '/workouts'
+      preLoaderRoute: typeof WorkoutsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/calendar-data': {
+      id: '/api/calendar-data'
+      path: '/api/calendar-data'
+      fullPath: '/api/calendar-data'
+      preLoaderRoute: typeof ApiCalendarDataRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/equipment-types': {
+      id: '/api/equipment-types'
+      path: '/api/equipment-types'
+      fullPath: '/api/equipment-types'
+      preLoaderRoute: typeof ApiEquipmentTypesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/exercise-categories': {
+      id: '/api/exercise-categories'
+      path: '/api/exercise-categories'
+      fullPath: '/api/exercise-categories'
+      preLoaderRoute: typeof ApiExerciseCategoriesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/exercise-favorites': {
+      id: '/api/exercise-favorites'
+      path: '/api/exercise-favorites'
+      fullPath: '/api/exercise-favorites'
+      preLoaderRoute: typeof ApiExerciseFavoritesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/muscle-groups': {
+      id: '/api/muscle-groups'
+      path: '/api/muscle-groups'
+      fullPath: '/api/muscle-groups'
+      preLoaderRoute: typeof ApiMuscleGroupsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/next-workout': {
+      id: '/api/next-workout'
+      path: '/api/next-workout'
+      fullPath: '/api/next-workout'
+      preLoaderRoute: typeof ApiNextWorkoutRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/progress': {
+      id: '/api/progress'
+      path: '/api/progress'
+      fullPath: '/api/progress'
+      preLoaderRoute: typeof ApiProgressRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/workout-details': {
+      id: '/api/workout-details'
+      path: '/api/workout-details'
+      fullPath: '/api/workout-details'
+      preLoaderRoute: typeof ApiWorkoutDetailsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/workout-locations': {
+      id: '/api/workout-locations'
+      path: '/api/workout-locations'
+      fullPath: '/api/workout-locations'
+      preLoaderRoute: typeof ApiWorkoutLocationsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/workout-sessions': {
+      id: '/api/workout-sessions'
+      path: '/api/workout-sessions'
+      fullPath: '/api/workout-sessions'
+      preLoaderRoute: typeof ApiWorkoutSessionsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/workout-sets': {
+      id: '/api/workout-sets'
+      path: '/api/workout-sets'
+      fullPath: '/api/workout-sets'
+      preLoaderRoute: typeof ApiWorkoutSetsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/workout-templates': {
+      id: '/api/workout-templates'
+      path: '/api/workout-templates'
+      fullPath: '/api/workout-templates'
+      preLoaderRoute: typeof ApiWorkoutTemplatesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth/callback': {
+      id: '/auth/callback'
+      path: '/auth/callback'
+      fullPath: '/auth/callback'
+      preLoaderRoute: typeof AuthCallbackRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/workouts/': {
@@ -452,135 +512,40 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof WorkoutsNewRouteImport
       parentRoute: typeof WorkoutsRoute
     }
+    '/api/exercises/custom': {
+      id: '/api/exercises/custom'
+      path: '/api/exercises/custom'
+      fullPath: '/api/exercises/custom'
+      preLoaderRoute: typeof ApiExercisesCustomRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/exercises/recent': {
+      id: '/api/exercises/recent'
+      path: '/api/exercises/recent'
+      fullPath: '/api/exercises/recent'
+      preLoaderRoute: typeof ApiExercisesRecentRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/exercises/search': {
+      id: '/api/exercises/search'
+      path: '/api/exercises/search'
+      fullPath: '/api/exercises/search'
+      preLoaderRoute: typeof ApiExercisesSearchRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/exercises/suggested': {
+      id: '/api/exercises/suggested'
+      path: '/api/exercises/suggested'
+      fullPath: '/api/exercises/suggested'
+      preLoaderRoute: typeof ApiExercisesSuggestedRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/workouts/$templateId/edit': {
       id: '/workouts/$templateId/edit'
       path: '/$templateId/edit'
       fullPath: '/workouts/$templateId/edit'
       preLoaderRoute: typeof WorkoutsTemplateIdEditRouteImport
       parentRoute: typeof WorkoutsRoute
-    }
-  }
-}
-declare module '@tanstack/react-start/server' {
-  interface ServerFileRoutesByPath {
-    '/auth/callback': {
-      id: '/auth/callback'
-      path: '/auth/callback'
-      fullPath: '/auth/callback'
-      preLoaderRoute: typeof AuthCallbackServerRouteImport
-      parentRoute: typeof rootServerRouteImport
-    }
-    '/api/workout-templates': {
-      id: '/api/workout-templates'
-      path: '/api/workout-templates'
-      fullPath: '/api/workout-templates'
-      preLoaderRoute: typeof ApiWorkoutTemplatesServerRouteImport
-      parentRoute: typeof rootServerRouteImport
-    }
-    '/api/workout-sets': {
-      id: '/api/workout-sets'
-      path: '/api/workout-sets'
-      fullPath: '/api/workout-sets'
-      preLoaderRoute: typeof ApiWorkoutSetsServerRouteImport
-      parentRoute: typeof rootServerRouteImport
-    }
-    '/api/workout-sessions': {
-      id: '/api/workout-sessions'
-      path: '/api/workout-sessions'
-      fullPath: '/api/workout-sessions'
-      preLoaderRoute: typeof ApiWorkoutSessionsServerRouteImport
-      parentRoute: typeof rootServerRouteImport
-    }
-    '/api/workout-locations': {
-      id: '/api/workout-locations'
-      path: '/api/workout-locations'
-      fullPath: '/api/workout-locations'
-      preLoaderRoute: typeof ApiWorkoutLocationsServerRouteImport
-      parentRoute: typeof rootServerRouteImport
-    }
-    '/api/workout-details': {
-      id: '/api/workout-details'
-      path: '/api/workout-details'
-      fullPath: '/api/workout-details'
-      preLoaderRoute: typeof ApiWorkoutDetailsServerRouteImport
-      parentRoute: typeof rootServerRouteImport
-    }
-    '/api/progress': {
-      id: '/api/progress'
-      path: '/api/progress'
-      fullPath: '/api/progress'
-      preLoaderRoute: typeof ApiProgressServerRouteImport
-      parentRoute: typeof rootServerRouteImport
-    }
-    '/api/next-workout': {
-      id: '/api/next-workout'
-      path: '/api/next-workout'
-      fullPath: '/api/next-workout'
-      preLoaderRoute: typeof ApiNextWorkoutServerRouteImport
-      parentRoute: typeof rootServerRouteImport
-    }
-    '/api/muscle-groups': {
-      id: '/api/muscle-groups'
-      path: '/api/muscle-groups'
-      fullPath: '/api/muscle-groups'
-      preLoaderRoute: typeof ApiMuscleGroupsServerRouteImport
-      parentRoute: typeof rootServerRouteImport
-    }
-    '/api/exercise-favorites': {
-      id: '/api/exercise-favorites'
-      path: '/api/exercise-favorites'
-      fullPath: '/api/exercise-favorites'
-      preLoaderRoute: typeof ApiExerciseFavoritesServerRouteImport
-      parentRoute: typeof rootServerRouteImport
-    }
-    '/api/exercise-categories': {
-      id: '/api/exercise-categories'
-      path: '/api/exercise-categories'
-      fullPath: '/api/exercise-categories'
-      preLoaderRoute: typeof ApiExerciseCategoriesServerRouteImport
-      parentRoute: typeof rootServerRouteImport
-    }
-    '/api/equipment-types': {
-      id: '/api/equipment-types'
-      path: '/api/equipment-types'
-      fullPath: '/api/equipment-types'
-      preLoaderRoute: typeof ApiEquipmentTypesServerRouteImport
-      parentRoute: typeof rootServerRouteImport
-    }
-    '/api/calendar-data': {
-      id: '/api/calendar-data'
-      path: '/api/calendar-data'
-      fullPath: '/api/calendar-data'
-      preLoaderRoute: typeof ApiCalendarDataServerRouteImport
-      parentRoute: typeof rootServerRouteImport
-    }
-    '/api/exercises/suggested': {
-      id: '/api/exercises/suggested'
-      path: '/api/exercises/suggested'
-      fullPath: '/api/exercises/suggested'
-      preLoaderRoute: typeof ApiExercisesSuggestedServerRouteImport
-      parentRoute: typeof rootServerRouteImport
-    }
-    '/api/exercises/search': {
-      id: '/api/exercises/search'
-      path: '/api/exercises/search'
-      fullPath: '/api/exercises/search'
-      preLoaderRoute: typeof ApiExercisesSearchServerRouteImport
-      parentRoute: typeof rootServerRouteImport
-    }
-    '/api/exercises/recent': {
-      id: '/api/exercises/recent'
-      path: '/api/exercises/recent'
-      fullPath: '/api/exercises/recent'
-      preLoaderRoute: typeof ApiExercisesRecentServerRouteImport
-      parentRoute: typeof rootServerRouteImport
-    }
-    '/api/exercises/custom': {
-      id: '/api/exercises/custom'
-      path: '/api/exercises/custom'
-      fullPath: '/api/exercises/custom'
-      preLoaderRoute: typeof ApiExercisesCustomServerRouteImport
-      parentRoute: typeof rootServerRouteImport
     }
   }
 }
@@ -608,29 +573,33 @@ const rootRouteChildren: RootRouteChildren = {
   ProgressRoute: ProgressRoute,
   WorkoutRoute: WorkoutRoute,
   WorkoutsRoute: WorkoutsRouteWithChildren,
+  ApiCalendarDataRoute: ApiCalendarDataRoute,
+  ApiEquipmentTypesRoute: ApiEquipmentTypesRoute,
+  ApiExerciseCategoriesRoute: ApiExerciseCategoriesRoute,
+  ApiExerciseFavoritesRoute: ApiExerciseFavoritesRoute,
+  ApiMuscleGroupsRoute: ApiMuscleGroupsRoute,
+  ApiNextWorkoutRoute: ApiNextWorkoutRoute,
+  ApiProgressRoute: ApiProgressRoute,
+  ApiWorkoutDetailsRoute: ApiWorkoutDetailsRoute,
+  ApiWorkoutLocationsRoute: ApiWorkoutLocationsRoute,
+  ApiWorkoutSessionsRoute: ApiWorkoutSessionsRoute,
+  ApiWorkoutSetsRoute: ApiWorkoutSetsRoute,
+  ApiWorkoutTemplatesRoute: ApiWorkoutTemplatesRoute,
+  AuthCallbackRoute: AuthCallbackRoute,
+  ApiExercisesCustomRoute: ApiExercisesCustomRoute,
+  ApiExercisesRecentRoute: ApiExercisesRecentRoute,
+  ApiExercisesSearchRoute: ApiExercisesSearchRoute,
+  ApiExercisesSuggestedRoute: ApiExercisesSuggestedRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
-const rootServerRouteChildren: RootServerRouteChildren = {
-  ApiCalendarDataServerRoute: ApiCalendarDataServerRoute,
-  ApiEquipmentTypesServerRoute: ApiEquipmentTypesServerRoute,
-  ApiExerciseCategoriesServerRoute: ApiExerciseCategoriesServerRoute,
-  ApiExerciseFavoritesServerRoute: ApiExerciseFavoritesServerRoute,
-  ApiMuscleGroupsServerRoute: ApiMuscleGroupsServerRoute,
-  ApiNextWorkoutServerRoute: ApiNextWorkoutServerRoute,
-  ApiProgressServerRoute: ApiProgressServerRoute,
-  ApiWorkoutDetailsServerRoute: ApiWorkoutDetailsServerRoute,
-  ApiWorkoutLocationsServerRoute: ApiWorkoutLocationsServerRoute,
-  ApiWorkoutSessionsServerRoute: ApiWorkoutSessionsServerRoute,
-  ApiWorkoutSetsServerRoute: ApiWorkoutSetsServerRoute,
-  ApiWorkoutTemplatesServerRoute: ApiWorkoutTemplatesServerRoute,
-  AuthCallbackServerRoute: AuthCallbackServerRoute,
-  ApiExercisesCustomServerRoute: ApiExercisesCustomServerRoute,
-  ApiExercisesRecentServerRoute: ApiExercisesRecentServerRoute,
-  ApiExercisesSearchServerRoute: ApiExercisesSearchServerRoute,
-  ApiExercisesSuggestedServerRoute: ApiExercisesSuggestedServerRoute,
+
+import type { getRouter } from './router.tsx'
+import type { createStart } from '@tanstack/react-start'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+  }
 }
-export const serverRouteTree = rootServerRouteImport
-  ._addFileChildren(rootServerRouteChildren)
-  ._addFileTypes<FileServerRouteTypes>()

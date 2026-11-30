@@ -18,13 +18,38 @@ jobs:
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: 1.4.3
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: package.json
       - run: bun install --frozen-lockfile
+      # The real deploy build (same command as vercel.json buildCommand). The
+      # patch step fails if its asset cache route matches nothing.
+      - run: SERVER_PRESET=vercel bun run build && node scripts/patch-vercel-cache.js
+      - name: Inspect the Vercel output
+        run: |
+          node --input-type=module <<'EOF'
+          import { readdirSync, readFileSync } from 'node:fs'
+          import { join } from 'node:path'
+
+          const want = `nodejs${JSON.parse(readFileSync('package.json', 'utf8')).engines.node.split('.')[0]}.x`
+          const configs = readdirSync('.vercel/output/functions', { recursive: true })
+            .filter((file) => file.endsWith('.vc-config.json'))
+            .map((file) => join('.vercel/output/functions', file))
+          if (configs.length === 0) throw new Error('no .vc-config.json under .vercel/output/functions')
+          for (const file of configs) {
+            const { runtime, handler } = JSON.parse(readFileSync(file, 'utf8'))
+            if (runtime !== want) throw new Error(`${file}: runtime ${runtime}, expected ${want}`)
+            if (typeof handler !== 'string' || handler.length === 0) throw new Error(`${file}: no handler`)
+          }
+          const { routes } = JSON.parse(readFileSync('.vercel/output/config.json', 'utf8'))
+          const immutable = routes.filter((route) => route.headers?.['Cache-Control']?.includes('immutable'))
+          if (immutable.length !== 1) throw new Error(`expected one immutable route, found ${immutable.length}`)
+          console.log(`ok: ${configs.length} function(s) on ${want}, one immutable asset route`)
+          EOF
+      - run: git diff --exit-code src/routeTree.gen.ts
       - run: bun run lint
       - run: bunx tsc --noEmit
       - run: bun run test
-      - run: bun run build
-        env:
-          SERVER_PRESET: vercel
 
   # Tier 1: auto-merge Dependabot patch/minor PRs once the ci job above passed.
   # Majors and non-Dependabot PRs are never merged here.
