@@ -1,10 +1,40 @@
-import { readFile, writeFile } from 'node:fs/promises'
+import { readdir, readFile, writeFile } from 'node:fs/promises'
 import { pathToFileURL } from 'node:url'
 
 const cacheRoute = {
   src: '/assets/(.*)',
   headers: { 'Cache-Control': 'public, max-age=31536000, immutable' },
   continue: true,
+}
+
+// Vite emits content-hashed names (`main-BSgxR_Fv.js`); only those may be immutable.
+const hashedFile = /-[A-Za-z0-9_-]{8}\.[A-Za-z0-9.]+$/
+
+// Fails the build when the cache route would silently do nothing (the adapter
+// moved the assets) or would mark an unhashed file immutable.
+// `files` are paths relative to the Vercel static output, e.g. `assets/main-x.js`.
+export function assertCacheRouteMatches(files) {
+  const route = new RegExp(`^${cacheRoute.src}$`)
+  const matched = files.filter((file) => route.test(`/${file}`))
+  if (matched.length === 0) {
+    throw new Error(`Cache route ${cacheRoute.src} matches no file in the Vercel static output`)
+  }
+  const unhashed = matched.filter((file) => !hashedFile.test(file))
+  if (unhashed.length > 0) {
+    throw new Error(`Cache route ${cacheRoute.src} would cache unhashed files: ${unhashed.join(', ')}`)
+  }
+}
+
+async function listFiles(dir, prefix = '') {
+  const entries = await readdir(dir, { withFileTypes: true }).catch(() => [])
+  const nested = await Promise.all(
+    entries.map((entry) =>
+      entry.isDirectory()
+        ? listFiles(`${dir}/${entry.name}`, `${prefix}${entry.name}/`)
+        : [`${prefix}${entry.name}`],
+    ),
+  )
+  return nested.flat()
 }
 
 export function patchVercelCache(config) {
@@ -30,6 +60,7 @@ export function patchVercelCache(config) {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const configPath = '.vercel/output/config.json'
+  assertCacheRouteMatches(await listFiles('.vercel/output/static'))
   const config = JSON.parse(await readFile(configPath, 'utf8'))
   await writeFile(configPath, `${JSON.stringify(patchVercelCache(config), null, 2)}\n`)
 }

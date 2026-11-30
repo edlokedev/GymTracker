@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { patchVercelCache } from './patch-vercel-cache.js'
+import { assertCacheRouteMatches, patchVercelCache } from './patch-vercel-cache.js'
 
 describe('patchVercelCache', () => {
   const cacheRoute = {
@@ -35,5 +35,26 @@ describe('patchVercelCache', () => {
     const result = patchVercelCache({ version: 3, routes })
     expect(result.routes).toEqual([...routes.slice(0, 4), cacheRoute, ...routes.slice(4)])
     expect(patchVercelCache(result)).toEqual(result)
+  })
+})
+
+describe('assertCacheRouteMatches', () => {
+  it('passes when every file under /assets/ is content-hashed', () => {
+    expect(() =>
+      assertCacheRouteMatches(['assets/main-BSgxR_Fv.js', 'assets/styles-CQ9a2b_1.css']),
+    ).not.toThrow()
+  })
+
+  it('fails when the cache route matches no emitted file', () => {
+    expect(() => assertCacheRouteMatches(['favicon.ico', '_build/main-BSgxR_Fv.js'])).toThrow(
+      /matches no/,
+    )
+    expect(() => assertCacheRouteMatches([])).toThrow(/matches no/)
+  })
+
+  it('fails when the route would mark an unhashed file immutable', () => {
+    expect(() => assertCacheRouteMatches(['assets/main-BSgxR_Fv.js', 'assets/logo.svg'])).toThrow(
+      /unhashed/,
+    )
   })
 })
