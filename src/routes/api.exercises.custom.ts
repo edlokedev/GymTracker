@@ -1,4 +1,4 @@
-import { createFileRoute } from '@tanstack/react-router'
+import { createFileRoute, notFound as pageNotFound } from '@tanstack/react-router'
 import { customExerciseBodySchema } from '../lib/api/contracts/exercises.custom.contract'
 import { toCustomExerciseInput } from '../lib/api/custom-exercise-input'
 import { type PrivateHandlerContext, privateMethod } from '../lib/api/define-private-route'
@@ -42,6 +42,10 @@ export const archiveCustomExercise = async (ctx: PrivateHandlerContext) => {
 }
 
 export const Route = createFileRoute('/api/exercises/custom')({
+  // Page requests that reach this route (a method with no handler) 404, as before.
+  beforeLoad: () => {
+    throw pageNotFound()
+  },
   server: {
     handlers: {
       GET: privateMethod(listCustomExercises),

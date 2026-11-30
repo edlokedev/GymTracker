@@ -1,4 +1,4 @@
-import { createFileRoute } from '@tanstack/react-router'
+import { createFileRoute, notFound as pageNotFound } from '@tanstack/react-router'
 import { type PrivateHandlerContext, privateMethod } from '../lib/api/define-private-route'
 import { badRequest } from '../lib/api/errors'
 import { getCalendarAggregate, resolveCalendarRange } from '../lib/supabase/queries/calendar'
@@ -49,6 +49,10 @@ export const getCalendarData = async ({ user, supabase, url }: PrivateHandlerCon
 }
 
 export const Route = createFileRoute('/api/calendar-data')({
+  // Page requests that reach this route (a method with no handler) 404, as before.
+  beforeLoad: () => {
+    throw pageNotFound()
+  },
   server: {
     handlers: {
       GET: privateMethod(getCalendarData),

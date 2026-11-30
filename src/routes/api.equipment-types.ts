@@ -1,4 +1,4 @@
-import { createFileRoute } from '@tanstack/react-router'
+import { createFileRoute, notFound as pageNotFound } from '@tanstack/react-router'
 import {
   CATALOG_CACHE_CONTROL,
   type PublicHandlerContext,
@@ -12,6 +12,10 @@ export const getEquipmentTypes = async ({ supabase }: PublicHandlerContext) =>
   exerciseCatalogQueries.listEquipmentTypes(supabase)
 
 export const Route = createFileRoute('/api/equipment-types')({
+  // Page requests that reach this route (a method with no handler) 404, as before.
+  beforeLoad: () => {
+    throw pageNotFound()
+  },
   server: {
     handlers: {
       GET: publicMethod(getEquipmentTypes, { cacheControl: CATALOG_CACHE_CONTROL }),

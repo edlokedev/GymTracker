@@ -37,6 +37,47 @@ const serverTarget = process.env.SERVER_PRESET as
   | 'netlify'
   | undefined
 
+// Nitro plugin that keeps the pre-1.168 server behaviour the app depends on.
+// Start 1.168 dropped three things the old bundled adapter did; each one is a
+// wire-visible change (checked by scripts/http-parity.ts):
+//   1. Relative `fetch('/api/...')` during SSR resolved in-process. Without it
+//      the /exercises loader throws and SSR answers 500.
+//   2. HEAD on an API or callback path reused the GET handler; it used to 404
+//      like every other method without a handler (the routes' `beforeLoad`
+//      covers the others). Re-pointing HEAD at an unregistered method gets the
+//      same router 404.
+//   3. HTML responses carried `charset=UTF-8`, now `utf-8`.
+const nitroCompatPlugin = `
+export default (nitroApp) => {
+  const originalFetch = globalThis.fetch
+  const isLocal = (value) => typeof value === 'string' && value.startsWith('/')
+  globalThis.fetch = (input, init) => {
+    if (isLocal(input)) return nitroApp.localFetch(input, init)
+    if (input && typeof input === 'object' && isLocal(input.url)) {
+      return nitroApp.localFetch(input.url, init)
+    }
+    return originalFetch(input, init)
+  }
+  nitroApp.hooks.hook('request', (event) => {
+    const req = event.node.req
+    const res = event.node.res
+    const url = req.url ?? ''
+    if (req.method === 'HEAD' && (url.startsWith('/api/') || url.startsWith('/auth/callback'))) {
+      req.method = 'PURGE'
+    }
+    // h3 copies the web Response headers through res.setHeader.
+    const setHeader = res.setHeader.bind(res)
+    res.setHeader = (name, value) =>
+      setHeader(
+        name,
+        name.toLowerCase() === 'content-type' && value === 'text/html; charset=utf-8'
+          ? 'text/html; charset=UTF-8'
+          : value,
+      )
+  })
+}
+`
+
 export default defineConfig({
   plugins: [
     // path aliases from tsconfig
@@ -50,7 +91,15 @@ export default defineConfig({
     }),
     // Nitro v2 engine, same as the pre-1.168 bundled adapter. Skipped under
     // Vitest, which only needs the Start plugin.
-    ...(process.env.VITEST ? [] : [nitroV2Plugin(serverTarget ? { preset: serverTarget } : {})]),
+    ...(process.env.VITEST
+      ? []
+      : [
+          nitroV2Plugin({
+            ...(serverTarget ? { preset: serverTarget } : {}),
+            plugins: ['#gymmie/nitro-compat'],
+            virtual: { '#gymmie/nitro-compat': nitroCompatPlugin },
+          }),
+        ]),
     viteReact(),
   ],
   // Vite 7 moved the default build target to 'baseline-widely-available'.

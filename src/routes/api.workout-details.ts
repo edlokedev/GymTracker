@@ -1,4 +1,4 @@
-import { createFileRoute } from '@tanstack/react-router'
+import { createFileRoute, notFound as pageNotFound } from '@tanstack/react-router'
 import { type PrivateHandlerContext, privateMethod } from '../lib/api/define-private-route'
 import { badRequest } from '../lib/api/errors'
 import { workoutDetailsQueries } from '../lib/supabase/queries/workout-details'
@@ -16,6 +16,10 @@ export const getWorkoutDetails = async ({ supabase, url }: PrivateHandlerContext
 }
 
 export const Route = createFileRoute('/api/workout-details')({
+  // Page requests that reach this route (a method with no handler) 404, as before.
+  beforeLoad: () => {
+    throw pageNotFound()
+  },
   server: {
     handlers: {
       GET: privateMethod(getWorkoutDetails),

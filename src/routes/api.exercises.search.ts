@@ -1,4 +1,4 @@
-import { createFileRoute } from '@tanstack/react-router'
+import { createFileRoute, notFound as pageNotFound } from '@tanstack/react-router'
 import { type PublicHandlerContext, publicMethod } from '../lib/api/define-public-route'
 import { parseIntParam } from '../lib/api/params'
 import { exerciseCatalogQueries } from '../lib/supabase/queries/exercise-catalog'
@@ -51,6 +51,10 @@ export const searchExercises = async ({ supabase, url }: PublicHandlerContext) =
 }
 
 export const Route = createFileRoute('/api/exercises/search')({
+  // Page requests that reach this route (a method with no handler) 404, as before.
+  beforeLoad: () => {
+    throw pageNotFound()
+  },
   server: {
     handlers: {
       GET: publicMethod(searchExercises),
