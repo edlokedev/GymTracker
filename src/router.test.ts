@@ -9,17 +9,12 @@ function roundTrip(search: Record<string, unknown>): Record<string, unknown> {
 }
 
 describe('router search round trip', () => {
-  it.each([
-    '100',
-    'true',
-    'null',
-    '1e3',
-    '1.0',
-    '007',
-    'bench press',
-  ])('keeps the search string %s as a string', (query) => {
-    expect(roundTrip({ query })).toEqual({ query })
-  })
+  it.each(['100', 'true', 'null', '1e3', '1.0', '007', 'bench press'])(
+    'keeps the search string %s as a string',
+    (query) => {
+      expect(roundTrip({ query })).toEqual({ query })
+    },
+  )
 
   it('keeps repeated keys as arrays of strings', () => {
     expect(roundTrip({ equipment: ['1', 'true'] })).toEqual({ equipment: ['1', 'true'] })
