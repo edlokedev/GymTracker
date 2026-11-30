@@ -72,7 +72,7 @@ Run `graphify update .` after: a new or significantly restructured feature · a 
 
 ## Styling
 
-Read `.agent/skills/styling/SKILL.md` before touching UI.
+Read `PRODUCT.md`, `DESIGN.md`, and `.agent/skills/styling/SKILL.md` before touching UI. `PRODUCT.md` owns product truth; `DESIGN.md` owns the incumbent visual system.
 
 - **Mobile-first** — gym use is on mobile. Touch targets ≥ 44px.
 - Tailwind utilities inline; extract only when reused ≥3×.
@@ -142,4 +142,3 @@ Can't run a check → say why. Report lint warnings, don't hide them.
 - Update `status.md` / `decisions.md` when meaningful project state changes.
 - Graph outputs are maps, not source truth.
 - Software/architecture decisions → `docs/adrs/`. Odin-operational notes → Odin `memory/`.
-
