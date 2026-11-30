@@ -37,8 +37,19 @@ async function listFiles(dir, prefix = '') {
   return nested.flat()
 }
 
+// Nitro 3's Vercel preset adds two /assets routes of its own: an immutable one
+// ahead of the filesystem phase (it would also stamp a missing asset that falls
+// through to the function) and a 404 that answers missing assets with
+// `no-store`. Production serves a missing asset as the app's 404 page, so both
+// give way to the hit-phase route below.
+const isPresetAssetRoute = (route) =>
+  !route.handle &&
+  ((route.src?.startsWith('^\\/assets') &&
+    /immutable/.test(route.headers?.['cache-control'] ?? '')) ||
+    (route.src === cacheRoute.src && route.status === 404))
+
 export function patchVercelCache(config) {
-  const routes = [...config.routes]
+  const routes = config.routes.filter((route) => !isPresetAssetRoute(route))
   const hitIndex = routes.findIndex((route) => route.handle === 'hit')
   if (hitIndex === -1) {
     routes.push({ handle: 'hit' }, cacheRoute)

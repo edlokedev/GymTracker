@@ -36,6 +36,43 @@ describe('patchVercelCache', () => {
     expect(result.routes).toEqual([...routes.slice(0, 4), cacheRoute, ...routes.slice(4)])
     expect(patchVercelCache(result)).toEqual(result)
   })
+
+  // Nitro 3's Vercel preset ships its own /assets cache route (before the
+  // filesystem phase, so it would also stamp `immutable` on a missing asset
+  // that falls through to the function) and a 404 route that answers missing
+  // assets with `no-store`. Production serves a missing asset as the app's 404
+  // page, so both are replaced by the hit-phase route.
+  it('replaces the Nitro 3 preset asset routes with the hit-phase route', () => {
+    const nitroImmutable = {
+      src: '^\\/assets(?:\\/(?<_0>(?:[\\s\\S]*[^/])?\\/*?))??\\/?$',
+      headers: { 'cache-control': 'public, max-age=31536000, immutable' },
+      continue: true,
+    }
+    const nitroMissing = {
+      src: '/assets/(.*)',
+      status: 404,
+      headers: { 'cache-control': 'no-store' },
+      continue: false,
+    }
+    const fallback = { src: '/(.*)', dest: '/__server' }
+    const result = patchVercelCache({
+      version: 3,
+      routes: [nitroImmutable, { handle: 'filesystem' }, nitroMissing, fallback],
+    })
+    expect(result.routes).toEqual([
+      { handle: 'filesystem' },
+      fallback,
+      { handle: 'hit' },
+      cacheRoute,
+    ])
+    expect(patchVercelCache(result)).toEqual(result)
+  })
+
+  it('leaves unrelated routes before the filesystem phase alone', () => {
+    const redirect = { src: '/old', status: 308, headers: { Location: '/new' } }
+    const result = patchVercelCache({ version: 3, routes: [redirect, { handle: 'filesystem' }] })
+    expect(result.routes[0]).toEqual(redirect)
+  })
 })
 
 describe('assertCacheRouteMatches', () => {

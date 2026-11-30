@@ -254,7 +254,7 @@ async function main() {
         `[parity] main asset ${baseAsset} vs ${candAsset}: ${b.status}, cache-control "${b.cacheControl}"`,
       )
       const diff = diffResponses({ ...a, body: '' }, { ...b, body: '' })
-      if (diff.length) diffs.push({ id: `GET main asset (${candAsset})`, mode: 'success', diff })
+      if (diff.length) diffs.push({ id: 'GET main asset', mode: 'success', diff })
     }
 
     if (stub.unmatched.length) {
