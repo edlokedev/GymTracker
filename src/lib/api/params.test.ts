@@ -19,17 +19,12 @@ describe('parseIntParam', () => {
     expect(parseIntParam('5000', limit)).toBe(100)
   })
 
-  it.each([
-    '0',
-    '-3',
-    'abc',
-    '1.5',
-    '10x',
-    'NaN',
-    '1e3',
-  ])('rejects %s with BadRequestError', (v) => {
-    expect(() => parseIntParam(v, limit)).toThrow(BadRequestError)
-  })
+  it.each(['0', '-3', 'abc', '1.5', '10x', 'NaN', '1e3'])(
+    'rejects %s with BadRequestError',
+    (v) => {
+      expect(() => parseIntParam(v, limit)).toThrow(BadRequestError)
+    },
+  )
 
   it('allows 0 when min is 0 (offset)', () => {
     expect(parseIntParam('0', { name: 'offset', defaultValue: 0, min: 0, max: 100000 })).toBe(0)

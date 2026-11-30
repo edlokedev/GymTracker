@@ -35,6 +35,7 @@ afterEach(() => {
 describe('root content', () => {
   it('preserves the child mount when auth resolves', () => {
     const mounted = vi.fn()
+    // biome-ignore lint/correctness/noComponentHookFactories: test-local probe that closes over this test's mount spy; the test asserts it stays mounted across rerenders.
     function Child() {
       useEffect(() => {
         mounted()

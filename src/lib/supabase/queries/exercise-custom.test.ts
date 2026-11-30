@@ -170,7 +170,7 @@ describe('exerciseCustomQueries.archive', () => {
     expect(result).toEqual({ exerciseId: 'custom-1', archived: true })
     const ops = states.exercises.ops
     const updateOp = ops.find((op) => op.name === 'update')
-    expect((updateOp?.args[0] as Record<string, unknown>).archived_at).toBeTruthy()
+    expect((updateOp?.args[0] as Record<string, unknown> | undefined)?.archived_at).toBeTruthy()
     expect(ops).toContainEqual({ name: 'eq', args: ['id', 'custom-1'] })
     expect(ops).toContainEqual({ name: 'eq', args: ['created_by', 'user-1'] })
   })
