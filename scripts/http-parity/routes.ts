@@ -30,6 +30,16 @@ export const routes: RouteSpec[] = [
   { path: '/auth/callback?code=bad&next=/progress', methods: ['GET'] },
 ]
 
+// Path spellings that must hit the same handler (or the same 404) as the plain
+// path, plus trailing slashes. Registered methods are the plain route's.
+const spellings = ['/API/equipment-types', '//api/equipment-types', '/%61pi/equipment-types', '/./api/equipment-types', '/api/../api/equipment-types', '/api/equipment-types/']
+export const spellingRoutes: RouteSpec[] = [
+  ...spellings.map((path) => ({ path, methods: ['GET'] })),
+  ...['/api/workout-sets/', '/API/workout-sets', '/%61pi/workout-sets', '/auth/callback/', '/AUTH/callback'].map(
+    (path) => ({ path, methods: path.includes('workout-sets') ? ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'] : ['GET'] }),
+  ),
+]
+
 // Pages: GET only. Deep links must be server-rendered with the same structure.
 export const pages = ['/', '/exercises', '/exercises?favourites=false', '/no-such-page']
 

@@ -12,6 +12,7 @@
 
 import { type ChildProcess, execFileSync, spawn } from 'node:child_process'
 import { existsSync } from 'node:fs'
+import { request as httpRequest } from 'node:http'
 import { cp, mkdtemp, rm } from 'node:fs/promises'
 import { createServer } from 'node:net'
 import { tmpdir } from 'node:os'
@@ -19,7 +20,7 @@ import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { scanClientBundle } from './http-parity/bundle'
 import { type Diff, diffResponses, normalizeSetCookie, type Snapshot } from './http-parity/compare'
-import { knownDeviations, methodsFor, pages, routes } from './http-parity/routes'
+import { knownDeviations, methodsFor, pages, routes, spellingRoutes } from './http-parity/routes'
 import { type StubMode, startStub } from './http-parity/stub'
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..')
@@ -116,22 +117,42 @@ async function boot(outDir: string, supabaseUrl: string): Promise<Running> {
   throw new Error(`server from ${outDir} did not start`)
 }
 
+// Raw HTTP so odd path spellings (`/./api`, `//api`, `/%61pi`) reach the
+// server untouched; fetch would normalise them first.
 async function snapshot(base: string, method: string, path: string): Promise<Snapshot> {
   const hasBody = ['POST', 'PUT', 'PATCH'].includes(method)
-  const res = await fetch(`${base}${path}`, {
-    method,
-    redirect: 'manual',
-    headers: hasBody ? { 'content-type': 'application/json' } : {},
-    body: hasBody ? '{}' : undefined,
+  const { hostname, port } = new URL(base)
+  return new Promise((resolveSnap, reject) => {
+    const req = httpRequest(
+      {
+        hostname,
+        port,
+        method,
+        path,
+        headers: hasBody ? { 'content-type': 'application/json' } : {},
+      },
+      (res) => {
+        const chunks: Buffer[] = []
+        res.on('data', (chunk: Buffer) => chunks.push(chunk))
+        res.on('end', () => {
+          const header = (name: string) => {
+            const value = res.headers[name]
+            return Array.isArray(value) ? value.join(', ') : (value ?? null)
+          }
+          resolveSnap({
+            status: res.statusCode ?? 0,
+            body: method === 'HEAD' ? '' : Buffer.concat(chunks).toString('utf8'),
+            contentType: header('content-type'),
+            cacheControl: header('cache-control'),
+            location: header('location'),
+            setCookies: (res.headers['set-cookie'] ?? []).map(normalizeSetCookie),
+          })
+        })
+      },
+    )
+    req.on('error', reject)
+    req.end(hasBody ? '{}' : undefined)
   })
-  return {
-    status: res.status,
-    body: method === 'HEAD' ? '' : await res.text(),
-    contentType: res.headers.get('content-type'),
-    cacheControl: res.headers.get('cache-control'),
-    location: res.headers.get('location'),
-    setCookies: res.headers.getSetCookie().map(normalizeSetCookie),
-  }
 }
 
 // First hashed script the home page references, requested as a static asset.
@@ -197,7 +218,7 @@ async function main() {
     let shapes = 0
     for (const mode of ['success', 'error'] as StubMode[]) {
       stub.setMode(mode)
-      for (const route of routes) {
+      for (const route of [...routes, ...spellingRoutes]) {
         for (const method of methodsFor(route)) {
           shapes++
           await compare(mode, method, route.path)
