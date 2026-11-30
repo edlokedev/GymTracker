@@ -52,9 +52,9 @@ export const Route = createRootRouteWithContext<RouterAppContext>()({
   }),
 
   shellComponent: RootDocument,
-  // Router 1.170 types `error` as unknown; the boundary reads `.message` only.
+  // Router 1.170 types `error` as unknown; a non-Error shows the "Unknown Error" fallback.
   errorComponent: ({ error, reset }) => (
-    <GlobalErrorBoundary error={error as Error} reset={reset} />
+    <GlobalErrorBoundary error={error instanceof Error ? error : new Error()} reset={reset} />
   ),
 })
 

@@ -1,5 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
+// Importing the generated tree is what assigns each route its id and path.
+import '../../src/routeTree.gen'
 
 // Guards the server-route migration: every API module registers its path and
 // the exact method map the pre-migration `createServerFileRoute().methods()`
@@ -94,7 +96,7 @@ const expected: Record<string, { load: () => Promise<unknown>; path: string; met
   }
 
 type RouteModule = {
-  Route: { options: { server?: { handlers?: Record<string, unknown> } } }
+  Route: { options: { id?: string; server?: { handlers?: Record<string, unknown> } } }
 }
 
 describe('server route registration', () => {
@@ -108,6 +110,7 @@ describe('server route registration', () => {
       const handlers = Route.options.server?.handlers ?? {}
       expect(Object.keys(handlers).sort()).toEqual([...methods].sort())
       for (const handler of Object.values(handlers)) expect(handler).toBeTypeOf('function')
+      expect((Route.options as { id?: string }).id).toBe(path)
     })
   }
 })
