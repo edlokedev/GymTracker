@@ -1,4 +1,4 @@
-import { createServerFileRoute } from '@tanstack/react-start/server'
+import { createFileRoute } from '@tanstack/react-router'
 import { type PrivateHandlerContext, privateMethod } from '../lib/api/define-private-route'
 import { badRequest, notFound } from '../lib/api/errors'
 import {
@@ -44,9 +44,13 @@ export const deleteWorkoutTemplate = async ({ supabase, url }: PrivateHandlerCon
   return {}
 }
 
-export const ServerRoute = createServerFileRoute('/api/workout-templates').methods({
-  GET: privateMethod(getWorkoutTemplates),
-  POST: privateMethod(createWorkoutTemplate),
-  PUT: privateMethod(updateWorkoutTemplate),
-  DELETE: privateMethod(deleteWorkoutTemplate),
+export const Route = createFileRoute('/api/workout-templates')({
+  server: {
+    handlers: {
+      GET: privateMethod(getWorkoutTemplates),
+      POST: privateMethod(createWorkoutTemplate),
+      PUT: privateMethod(updateWorkoutTemplate),
+      DELETE: privateMethod(deleteWorkoutTemplate),
+    },
+  },
 })

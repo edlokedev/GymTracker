@@ -1,4 +1,4 @@
-import { createServerFileRoute } from '@tanstack/react-start/server'
+import { createFileRoute } from '@tanstack/react-router'
 import {
   CATALOG_CACHE_CONTROL,
   type PublicHandlerContext,
@@ -9,6 +9,10 @@ import { exerciseCatalogQueries } from '../lib/supabase/queries/exercise-catalog
 export const getMuscleGroups = async ({ supabase }: PublicHandlerContext) =>
   exerciseCatalogQueries.listMuscleGroups(supabase)
 
-export const ServerRoute = createServerFileRoute('/api/muscle-groups').methods({
-  GET: publicMethod(getMuscleGroups, { cacheControl: CATALOG_CACHE_CONTROL }),
+export const Route = createFileRoute('/api/muscle-groups')({
+  server: {
+    handlers: {
+      GET: publicMethod(getMuscleGroups, { cacheControl: CATALOG_CACHE_CONTROL }),
+    },
+  },
 })

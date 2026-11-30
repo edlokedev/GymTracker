@@ -18,6 +18,7 @@ if (isBuildCommand) {
 }
 
 import tailwindcss from '@tailwindcss/vite'
+import { nitroV2Plugin } from '@tanstack/nitro-v2-vite-plugin'
 import { tanstackStart } from '@tanstack/react-start/plugin/vite'
 import viteReact from '@vitejs/plugin-react'
 import viteTsConfigPaths from 'vite-tsconfig-paths'
@@ -25,7 +26,7 @@ import viteTsConfigPaths from 'vite-tsconfig-paths'
 // own options.
 import { defineConfig } from 'vitest/config'
 
-// Server target for the TanStack Start Nitro build.
+// Server preset for the Nitro build.
 // Set SERVER_PRESET=vercel on Vercel to produce `.vercel/output`.
 // Local builds keep the default (node-server) when the var is unset.
 const serverTarget = process.env.SERVER_PRESET as
@@ -44,13 +45,26 @@ export default defineConfig({
     }),
     tailwindcss(),
     tanstackStart({
-      customViteReactPlugin: true,
       // Colocated *.test.ts(x) under src/routes are unit tests, not routes.
-      tsr: { routeFileIgnorePattern: '\\.test\\.' },
-      ...(serverTarget ? { target: serverTarget } : {}),
+      router: { routeFileIgnorePattern: '\\.test\\.' },
     }),
+    // Nitro v2 engine, same as the pre-1.168 bundled adapter. Skipped under
+    // Vitest, which only needs the Start plugin.
+    ...(process.env.VITEST ? [] : [nitroV2Plugin(serverTarget ? { preset: serverTarget } : {})]),
     viteReact(),
   ],
+  // Vite 7 moved the default build target to 'baseline-widely-available'.
+  // Pin Vite 6's effective default (its 'modules' target) so the browser
+  // floor does not move. Client only: the Nitro v2 adapter forwards the SSR
+  // target to its own esbuild pass, which cannot lower destructuring to this
+  // list, and the server runs on Node, not a browser.
+  environments: {
+    client: {
+      build: {
+        target: ['es2020', 'edge88', 'firefox78', 'chrome87', 'safari14'],
+      },
+    },
+  },
   // Bundle dependencies during SSR to ensure consistent ESM/CJS interop
   // and allow Vite to resolve extensionless imports in these packages
   ssr: {

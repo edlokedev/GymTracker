@@ -1,4 +1,4 @@
-import { createServerFileRoute } from '@tanstack/react-start/server'
+import { createFileRoute } from '@tanstack/react-router'
 import { type PrivateHandlerContext, privateMethod } from '../lib/api/define-private-route'
 import { badRequest } from '../lib/api/errors'
 import { getCalendarAggregate, resolveCalendarRange } from '../lib/supabase/queries/calendar'
@@ -48,6 +48,10 @@ export const getCalendarData = async ({ user, supabase, url }: PrivateHandlerCon
   }
 }
 
-export const ServerRoute = createServerFileRoute('/api/calendar-data').methods({
-  GET: privateMethod(getCalendarData),
+export const Route = createFileRoute('/api/calendar-data')({
+  server: {
+    handlers: {
+      GET: privateMethod(getCalendarData),
+    },
+  },
 })

@@ -1,4 +1,4 @@
-import { createServerFileRoute } from '@tanstack/react-start/server'
+import { createFileRoute } from '@tanstack/react-router'
 import { type PublicHandlerContext, publicMethod } from '../lib/api/define-public-route'
 import { parseIntParam } from '../lib/api/params'
 import { exerciseCatalogQueries } from '../lib/supabase/queries/exercise-catalog'
@@ -50,6 +50,10 @@ export const searchExercises = async ({ supabase, url }: PublicHandlerContext) =
   }
 }
 
-export const ServerRoute = createServerFileRoute('/api/exercises/search').methods({
-  GET: publicMethod(searchExercises),
+export const Route = createFileRoute('/api/exercises/search')({
+  server: {
+    handlers: {
+      GET: publicMethod(searchExercises),
+    },
+  },
 })

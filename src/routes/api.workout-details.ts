@@ -1,4 +1,4 @@
-import { createServerFileRoute } from '@tanstack/react-start/server'
+import { createFileRoute } from '@tanstack/react-router'
 import { type PrivateHandlerContext, privateMethod } from '../lib/api/define-private-route'
 import { badRequest } from '../lib/api/errors'
 import { workoutDetailsQueries } from '../lib/supabase/queries/workout-details'
@@ -15,6 +15,10 @@ export const getWorkoutDetails = async ({ supabase, url }: PrivateHandlerContext
   return workoutDetailsQueries.getByDate(supabase, date as string)
 }
 
-export const ServerRoute = createServerFileRoute('/api/workout-details').methods({
-  GET: privateMethod(getWorkoutDetails),
+export const Route = createFileRoute('/api/workout-details')({
+  server: {
+    handlers: {
+      GET: privateMethod(getWorkoutDetails),
+    },
+  },
 })

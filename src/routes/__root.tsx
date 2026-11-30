@@ -52,7 +52,10 @@ export const Route = createRootRouteWithContext<RouterAppContext>()({
   }),
 
   shellComponent: RootDocument,
-  errorComponent: ({ error, reset }) => <GlobalErrorBoundary error={error} reset={reset} />,
+  // Router 1.170 types `error` as unknown; the boundary reads `.message` only.
+  errorComponent: ({ error, reset }) => (
+    <GlobalErrorBoundary error={error as Error} reset={reset} />
+  ),
 })
 
 function RootDocument({ children }: { children: React.ReactNode }) {

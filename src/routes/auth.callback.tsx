@@ -1,4 +1,4 @@
-import { createServerFileRoute } from '@tanstack/react-start/server'
+import { createFileRoute } from '@tanstack/react-router'
 import { mergeSetCookies } from '../lib/api/cookies'
 import { getSupabaseServerClient } from '../lib/supabase/server'
 
@@ -61,6 +61,10 @@ export async function getAuthCallback({ request }: { request: Request }) {
   return new Response(null, { status: 302, headers })
 }
 
-export const ServerRoute = createServerFileRoute('/auth/callback').methods({
-  GET: getAuthCallback,
+export const Route = createFileRoute('/auth/callback')({
+  server: {
+    handlers: {
+      GET: getAuthCallback,
+    },
+  },
 })

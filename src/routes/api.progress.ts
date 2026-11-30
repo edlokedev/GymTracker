@@ -1,4 +1,4 @@
-import { createServerFileRoute } from '@tanstack/react-start/server'
+import { createFileRoute } from '@tanstack/react-router'
 import dayjs from 'dayjs'
 import { type PrivateHandlerContext, privateMethod } from '../lib/api/define-private-route'
 import { badRequest } from '../lib/api/errors'
@@ -55,6 +55,10 @@ export const getProgress = async ({ user, supabase, url }: PrivateHandlerContext
   }
 }
 
-export const ServerRoute = createServerFileRoute('/api/progress').methods({
-  GET: privateMethod(getProgress),
+export const Route = createFileRoute('/api/progress')({
+  server: {
+    handlers: {
+      GET: privateMethod(getProgress),
+    },
+  },
 })

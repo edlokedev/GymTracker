@@ -1,4 +1,4 @@
-import { createServerFileRoute } from '@tanstack/react-start/server'
+import { createFileRoute } from '@tanstack/react-router'
 import { customExerciseBodySchema } from '../lib/api/contracts/exercises.custom.contract'
 import { toCustomExerciseInput } from '../lib/api/custom-exercise-input'
 import { type PrivateHandlerContext, privateMethod } from '../lib/api/define-private-route'
@@ -41,9 +41,13 @@ export const archiveCustomExercise = async (ctx: PrivateHandlerContext) => {
   return await exerciseCustomQueries.archive(ctx.supabase, ctx.user.id, id)
 }
 
-export const ServerRoute = createServerFileRoute('/api/exercises/custom').methods({
-  GET: privateMethod(listCustomExercises),
-  POST: privateMethod(createCustomExercise),
-  PATCH: privateMethod(updateCustomExercise),
-  DELETE: privateMethod(archiveCustomExercise),
+export const Route = createFileRoute('/api/exercises/custom')({
+  server: {
+    handlers: {
+      GET: privateMethod(listCustomExercises),
+      POST: privateMethod(createCustomExercise),
+      PATCH: privateMethod(updateCustomExercise),
+      DELETE: privateMethod(archiveCustomExercise),
+    },
+  },
 })
