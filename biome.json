@@ -54,7 +54,7 @@
     "includes": [
       "src/**",
       "*.ts",
-      "*.md",
+      "!**/*.md",
       "!src/routeTree.gen.ts",
       "!src/lib/database/data/*.json",
       "!graphify-out",
