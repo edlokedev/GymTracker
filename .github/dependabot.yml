@@ -14,6 +14,10 @@ updates:
       semver-major-days: 30
     open-pull-requests-limit: 5
     groups:
+      # TanStack ships breaking changes in minor releases. Keep it in one PR,
+      # listed first so it wins over minor-and-patch; CI blocks it until fixed.
+      tanstack:
+        patterns: ["@tanstack/*"]
       minor-and-patch:
         update-types: ["minor", "patch"]
         # Linter/formatter bumps add rules that can fail CI; keep them in their
