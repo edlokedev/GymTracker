@@ -170,7 +170,12 @@ function rewrite(request) {
   const url = new URL(request.url)
   const canonical = canonicalPath(url.pathname)
   const registered = serverRoutes[canonical.toLowerCase()]
-  if (!registered) return request
+  if (!registered) {
+    // The old server answered a trailing slash on /assets with the app 404.
+    if (!/^\\/assets(\\/|$)/.test(canonical) || !/\\/$/.test(url.pathname)) return request
+    url.pathname = url.pathname.replace(/\\/+$/, '') || '/'
+    return new Request(url, { method: 'PURGE', headers: request.headers, signal: request.signal })
+  }
   const served =
     canonical === canonical.toLowerCase() &&
     (registered.includes('ANY') || registered.includes(request.method))
@@ -220,13 +225,32 @@ export default defineConfig({
       // Colocated *.test.ts(x) under src/routes are unit tests, not routes.
       router: { routeFileIgnorePattern: '\\.test\\.' },
     }),
-    // Nitro v2 engine, same as the pre-1.168 bundled adapter. Skipped under
+    // Nitro 3 (RC, pinned exact). Skipped under
     // Vitest, which only needs the Start plugin.
     ...(process.env.VITEST
       ? []
       : [
           nitro({
             ...(serverTarget ? { preset: serverTarget } : {}),
+            // Production serves a missing /assets file as the app's 404 page, and
+            // only the hit-phase route in scripts/patch-vercel-cache.js adds
+            // `immutable`. Nitro 3 bakes both a preset cache header and a
+            // static-missing 404 into the function itself: drop the header and
+            // let missing assets fall through to the app.
+            routeRules: { '/assets/**': { headers: false } },
+            modules: [
+              {
+                name: 'gymmie-assets-fallthrough',
+                setup(nitro) {
+                  nitro.hooks.hook('vite:compile:before', () => {
+                    for (const asset of nitro.options.publicAssets) {
+                      if (asset.baseURL === '/assets') asset.fallthrough = true
+                    }
+                    nitro.routing.sync()
+                  })
+                },
+              },
+            ],
             plugins: ['#gymmie/nitro-compat'],
             virtual: { '#gymmie/nitro-compat': nitroCompatPlugin(readServerRoutes()) },
             // Deterministic function runtime: the Vercel preset otherwise takes

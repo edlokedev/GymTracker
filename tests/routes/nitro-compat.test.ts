@@ -164,6 +164,11 @@ describe('nitro compat plugin: request routing', () => {
     })
   })
 
+  it('404s a trailing slash on /assets like the old server, not a redirect', async () => {
+    expect(await send('GET', '/assets/')).toEqual({ method: 'PURGE', path: '/assets' })
+    expect(await send('GET', '/assets/x.js')).toEqual({ method: 'GET', path: '/assets/x.js' })
+  })
+
   it('leaves pages and unknown paths alone', async () => {
     expect(await send('GET', '/exercises')).toEqual({ method: 'GET', path: '/exercises' })
     expect(await send('POST', '/api/unknown')).toEqual({ method: 'POST', path: '/api/unknown' })

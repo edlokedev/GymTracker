@@ -69,13 +69,6 @@ export interface KnownDeviation {
 
 export const knownDeviations: KnownDeviation[] = [
   {
-    mode: 'success',
-    id: 'GET main asset',
-    changes: { 'cache-control': [null, 'public, max-age=31536000, immutable'] },
-    reason:
-      'Nitro 3 serves hashed assets with `immutable` from its own Node server. The Node preset is only the parity vehicle: the baseline gets `immutable` on Vercel from scripts/patch-vercel-cache.js, which the Vercel build check (gate 2/6) pins.',
-  },
-  {
     mode: 'error',
     id: 'GET /exercises?favourites=false',
     changes: { status: [200, 500] },
