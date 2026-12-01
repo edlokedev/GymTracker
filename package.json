@@ -40,7 +40,7 @@
 		"zod": "^4.4.3"
 	},
 	"devDependencies": {
-		"@biomejs/biome": "^2.6.8",
+		"@biomejs/biome": "^2.6.9",
 		"@tanstack/react-devtools": "^0.10.15",
 		"@tanstack/react-router-devtools": "1.167.4",
 		"@testing-library/dom": "^10.4.0",
