@@ -165,8 +165,10 @@ export const exerciseCatalogQueries = {
 
     // One count query per category. There are only a handful of categories so
     // this is bounded; promoting to an RPC or view is a follow-up.
+    // The placeholder Database type gives `unknown` columns (supabase-js >= 2.11x).
+    const rows = categories as { id: string; name: string; description: string | null }[]
     const withCounts = await Promise.all(
-      categories.map(async (cat: { id: string; name: string; description: string | null }) => {
+      rows.map(async (cat) => {
         const { count, error: countErr } = await supabase
           .from('exercises')
           .select('id', { count: 'exact', head: true })
