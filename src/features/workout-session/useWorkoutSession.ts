@@ -47,6 +47,9 @@ type WorkoutCommandStatus = 'idle' | 'running' | 'success' | 'error'
 
 interface UseWorkoutSessionOptions {
   existingSession?: WorkoutSession
+  // The id the route asked for (?sessionId=). The scaffold session arrives a tick
+  // later, so a requested-but-unseeded id must read as loading, never as new.
+  requestedSessionId?: string
   initialTemplateId?: string
   onSessionSave?: (session: WorkoutSession) => void
   onSessionComplete?: (session: WorkoutSession) => void
@@ -65,8 +68,11 @@ function commandErrorMessage(error: unknown, fallback: string): string {
   return error instanceof Error && error.message ? error.message : fallback
 }
 
+export type WorkoutDetailStatus = 'new' | 'local' | 'loading' | 'error' | 'ready'
+
 export function useWorkoutSession({
   existingSession,
+  requestedSessionId,
   initialTemplateId,
   onSessionSave,
   onSessionComplete,
@@ -90,6 +96,10 @@ export function useWorkoutSession({
   // id starts as a scaffold (today's date, no name) and must not be saved until
   // then, or the scaffold overwrites the stored workout (issue #0025).
   const [loadedSessionId, setLoadedSessionId] = useState<string | null>(null)
+  // Id of a session created in this hook (manual or template start). Unlike
+  // loadedSessionId it is NOT set by the detail-seed path, so it tells a session
+  // made here (nothing to load) from one opened by id.
+  const [createdHereSessionId, setCreatedHereSessionId] = useState<string | null>(null)
   const [commandStatus, setCommandStatus] = useState<WorkoutCommandStatus>('idle')
   const [commandError, setCommandError] = useState<string | null>(null)
   const [lastPerformanceByExerciseId, setLastPerformanceByExerciseId] = useState<
@@ -147,6 +157,7 @@ export function useWorkoutSession({
   const resetSession = useCallback(() => {
     setSession(null)
     setLoadedSessionId(null)
+    setCreatedHereSessionId(null)
     setExercises([])
     setSessionName('')
     setSessionNotes('')
@@ -291,6 +302,16 @@ export function useWorkoutSession({
     )
   }, [existingSessionId, loadedDetail, loadedSessionId, loadLastPerformanceDefaultsForExercises])
 
+  const detailStatus = ((): WorkoutDetailStatus => {
+    if (session && session.id === createdHereSessionId) return 'local'
+    if (!existingSessionId) return requestedSessionId ? 'loading' : 'new'
+    if (detailQuery.data) return 'ready'
+    return detailQuery.isError ? 'error' : 'loading'
+  })()
+  const retryDetail = useCallback(() => {
+    void detailQuery.refetch()
+  }, [detailQuery.refetch])
+
   // A session opened by id that fails to load must say so: without this the
   // editor shows an empty workout that can never be saved (issue #0025).
   const detailError = detailQuery.error
@@ -347,6 +368,7 @@ export function useWorkoutSession({
     onSuccess: (newSession) => {
       setSession(newSession)
       setLoadedSessionId(newSession.id)
+      setCreatedHereSessionId(newSession.id)
       setSessionDate(newSession.date)
       setSessionStartTime(newSession.start_time)
       onSessionSave?.(newSession)
@@ -395,6 +417,7 @@ export function useWorkoutSession({
       const plannedExercises = mapWorkoutTemplateToExercises(result.template)
       setSession(result.session)
       setLoadedSessionId(result.session.id)
+      setCreatedHereSessionId(result.session.id)
       setSessionName(result.session.name || '')
       setSessionNotes(result.session.notes || '')
       setSessionLocation(result.session.location_name || '')
@@ -851,6 +874,9 @@ export function useWorkoutSession({
     sessionStartTime,
     isSessionStarted: Boolean(session),
     isSessionReady,
+    detailStatus,
+    detail: existingSessionId ? detailQuery.data : undefined,
+    retryDetail,
     loading,
     isSavingSet: saveSetMutation.isPending || updateSetMutation.isPending,
     saveStatus,
