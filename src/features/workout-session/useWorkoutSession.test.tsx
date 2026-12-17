@@ -1178,4 +1178,58 @@ describe('useWorkoutSession detailStatus', () => {
     })
     expect(result.current.detailStatus).toBe('new')
   })
+
+  it("treats a reopened id as 'loading' after reset, not 'local'", async () => {
+    const created = makeSession({ id: 'made-here' })
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        if (init?.method === 'POST') return Response.json({ success: true, data: created })
+        if (init?.method === 'DELETE') return Response.json({ success: true, data: null })
+        if (detailUrl(String(input))) return new Promise<Response>(() => {})
+        return Response.json({ success: true, data: [] })
+      }),
+    )
+    const { wrapper } = createQueryWrapper()
+    const { result, rerender } = renderHook(
+      (props: Parameters<typeof useWorkoutSession>[0]) => useWorkoutSession(props),
+      { wrapper, initialProps: {} as Parameters<typeof useWorkoutSession>[0] },
+    )
+    await act(async () => {
+      await result.current.actions.startSession()
+    })
+    await act(async () => {
+      await result.current.actions.deleteSession()
+    })
+    rerender({ existingSession: created, requestedSessionId: 'made-here' })
+    expect(result.current.detailStatus).toBe('loading')
+  })
+
+  it("stays 'loading' for a stale cached detail until its refetch seeds the session", async () => {
+    let release: (() => void) | undefined
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) => {
+        if (!detailUrl(String(input))) return Response.json({ success: true, data: [] })
+        await new Promise<void>((r) => {
+          release = r
+        })
+        return Response.json({ success: true, data: { ...makeSession(), exercises: [] } })
+      }),
+    )
+    const { wrapper, queryClient } = createQueryWrapper()
+    queryClient.setQueryData(
+      queryKeys.workoutSessions.editorDetail('session-1'),
+      { ...makeSession(), exercises: [] },
+      { updatedAt: 0 },
+    )
+    const { result } = renderHook(
+      () => useWorkoutSession({ existingSession: makeSession(), requestedSessionId: 'session-1' }),
+      { wrapper },
+    )
+    await waitFor(() => expect(release).toBeDefined())
+    expect(result.current.detailStatus).toBe('loading')
+    release?.()
+    await waitFor(() => expect(result.current.detailStatus).toBe('ready'))
+  })
 })

@@ -718,7 +718,7 @@ export default function WorkoutSessionManager({
           </div>
         )}
 
-        {detailStatus === 'new' && !isSessionStarted && (
+        {detailStatus === 'new' && !isSessionStarted && !initialTemplateId && (
           <LogVideoWorkoutEntry className="mt-3" onSaved={() => onLeaveToHistory?.()} />
         )}
       </div>

@@ -259,6 +259,48 @@ describe('VideoWorkoutForm', () => {
     })
   })
 
+  describe('edit edge cases', () => {
+    it('sends no request when nothing changed', async () => {
+      const mock = stubFetch((url) =>
+        url.includes('includeDetails=true') ? ok(storedVideo()) : undefined,
+      )
+      const { onClose } = setup({ mode: 'edit', sessionId: 's1' })
+      await waitFor(() => expect(field(/^name/i).value).toBe('Yoga Flow'))
+      fireEvent.click(screen.getByRole('button', { name: /^save/i }))
+      await waitFor(() => expect(onClose).toHaveBeenCalled())
+      expect(bodyOf(mock, 'PATCH')).toBeUndefined()
+    })
+
+    it('invalidates the shared views after an edit save', async () => {
+      stubFetch((url, init) => {
+        if (url.includes('includeDetails=true')) return ok(storedVideo())
+        if (init?.method === 'PATCH') return ok(storedVideo({ notes: 'x' }))
+      })
+      const client = newClient()
+      client.setQueryData(queryKeys.calendar.data('a', 'b'), 1)
+      client.setQueryData(queryKeys.videoWorkouts.links('u1'), [])
+      const { onSaved } = setup({ mode: 'edit', sessionId: 's1' }, client)
+      await waitFor(() => expect(field(/^name/i).value).toBe('Yoga Flow'))
+      fireEvent.change(field(/notes/i), { target: { value: 'x' } })
+      fireEvent.click(screen.getByRole('button', { name: /^save/i }))
+      await waitFor(() => expect(onSaved).toHaveBeenCalled())
+      expect(client.getQueryState(queryKeys.calendar.data('a', 'b'))?.isInvalidated).toBe(true)
+      expect(client.getQueryState(queryKeys.videoWorkouts.links('u1'))?.isInvalidated).toBe(true)
+    })
+
+    it('refuses to edit a session that is not a Video Workout', async () => {
+      stubFetch((url) =>
+        url.includes('includeDetails=true') ? ok(storedVideo({ video_url: null })) : undefined,
+      )
+      setup({ mode: 'edit', sessionId: 's1' })
+      expect(await screen.findByText(/not a video workout/i)).toBeTruthy()
+      expect(screen.queryByLabelText(/^name/i)).toBeNull()
+      expect((screen.getByRole('button', { name: /^save/i }) as HTMLButtonElement).disabled).toBe(
+        true,
+      )
+    })
+  })
+
   describe('duplicate', () => {
     it('prefills from the session with finished-at now and logs a new one without calling duplicate()', async () => {
       const mock = stubFetch((url, init) => {

@@ -199,9 +199,7 @@ describe('WorkoutSessionManager', () => {
       const confirm = await screen.findByRole('dialog')
       fireEvent.click(within(confirm).getByRole('button', { name: /^delete/i }))
       await waitFor(() =>
-        expect(
-          client.getQueryState(queryKeys.workoutSessions.editorDetail('v1'))?.isInvalidated,
-        ).toBe(true),
+        expect(client.getQueryData(queryKeys.workoutSessions.editorDetail('v1'))).toBeUndefined(),
       )
       expect(client.getQueryState(queryKeys.exercises.recent())?.isInvalidated).toBe(false)
     })
@@ -319,6 +317,65 @@ describe('WorkoutSessionManager', () => {
     })
   })
 
+  describe('reopening and skeleton states', () => {
+    it('hides lifecycle, delete, add-exercise and the mobile bar while a stale cached ordinary session refetches', async () => {
+      let release: (() => void) | undefined
+      stubFetch(async (url) => {
+        if (!isDetail(url)) return undefined
+        await new Promise<void>((r) => {
+          release = r
+        })
+        return ok(ordinaryDetail())
+      })
+      const client = newClient()
+      client.setQueryData(queryKeys.workoutSessions.editorDetail('o1'), ordinaryDetail(), {
+        updatedAt: 0,
+      })
+      renderManager(
+        <WorkoutSessionManager existingSession={scaffold('o1')} requestedSessionId="o1" />,
+        client,
+      )
+      await waitFor(() => expect(release).toBeDefined())
+      expect(screen.queryByRole('button', { name: /delete workout/i })).toBeNull()
+      expect(screen.queryByRole('heading', { name: 'Add Exercise' })).toBeNull()
+      expect(screen.queryByRole('button', { name: 'Add Exercise' })).toBeNull()
+      expect(screen.queryByRole('button', { name: /complete workout/i })).toBeNull()
+      release?.()
+      await screen.findByRole('heading', { name: 'Add Exercise' })
+      expect(screen.getByRole('button', { name: 'Add Exercise' })).toBeTruthy()
+      expect(screen.getByRole('button', { name: /delete workout/i })).toBeTruthy()
+    })
+
+    it('shows only the skeleton, no editor fields, before the scaffold session exists', () => {
+      stubFetch(() => new Promise<Response>(() => {}))
+      renderManager(<WorkoutSessionManager requestedSessionId="o1" />)
+      expect(screen.getByRole('status', { name: /loading workout/i })).toBeTruthy()
+      expect(screen.queryByPlaceholderText('e.g., Push Day, Legs, etc.')).toBeNull()
+    })
+
+    it('does not render a deleted Video Workout from cache when its id is reopened', async () => {
+      stubFetch((url, init) => {
+        if (isDetail(url)) return ok(videoDetail())
+        if (init?.method === 'DELETE') return ok(null)
+      })
+      const client = newClient()
+      renderManager(
+        <WorkoutSessionManager
+          existingSession={scaffold('v1')}
+          requestedSessionId="v1"
+          onLeaveToHistory={vi.fn()}
+        />,
+        client,
+      )
+      fireEvent.click(await screen.findByRole('button', { name: /delete/i }))
+      const confirm = await screen.findByRole('dialog')
+      fireEvent.click(within(confirm).getByRole('button', { name: /^delete/i }))
+      await waitFor(() =>
+        expect(client.getQueryData(queryKeys.workoutSessions.editorDetail('v1'))).toBeUndefined(),
+      )
+    })
+  })
+
   describe('log video workout entry', () => {
     it('is offered in the new-session state and opens the create form', async () => {
       stubFetch(() => undefined)
@@ -326,6 +383,30 @@ describe('WorkoutSessionManager', () => {
       fireEvent.click(await screen.findByRole('button', { name: /log video workout/i }))
       const dialog = await screen.findByRole('dialog')
       expect(within(dialog).getByRole('heading', { name: /log video workout/i })).toBeTruthy()
+    })
+
+    it('leaves for history after a video workout is logged from /workout', async () => {
+      const onLeave = vi.fn()
+      stubFetch((_url, init) => {
+        if (init?.method === 'POST') return ok({ id: 'n1', date: '2026-12-17' })
+      })
+      renderManager(<WorkoutSessionManager onLeaveToHistory={onLeave} />)
+      fireEvent.click(await screen.findByRole('button', { name: /log video workout/i }))
+      const dialog = await screen.findByRole('dialog')
+      fireEvent.change(within(dialog).getByLabelText(/^name/i), { target: { value: 'Yoga' } })
+      fireEvent.change(within(dialog).getByLabelText(/video link/i), {
+        target: { value: 'https://youtu.be/abc' },
+      })
+      fireEvent.change(within(dialog).getByLabelText(/minutes/i), { target: { value: '20' } })
+      fireEvent.click(within(dialog).getByRole('button', { name: /^save/i }))
+      await waitFor(() => expect(onLeave).toHaveBeenCalledTimes(1))
+    })
+
+    it('is hidden while a template workout is starting', async () => {
+      stubFetch(() => new Promise<Response>(() => {}))
+      renderManager(<WorkoutSessionManager initialTemplateId="t1" />)
+      await screen.findByText(/start workout|starting/i)
+      expect(screen.queryByRole('button', { name: /log video workout/i })).toBeNull()
     })
 
     it('is not offered once a session is active', async () => {

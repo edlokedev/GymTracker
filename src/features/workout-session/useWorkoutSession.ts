@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { isVideoWorkout } from '@/features/video-workout/model'
 import { invalidateWorkoutSessionData } from '@/lib/api/invalidate-workout-session-data'
+import { queryKeys } from '@/lib/api/query-keys'
 import type {
   ExerciseWithParsedFields,
   WorkoutSession,
@@ -309,7 +310,14 @@ export function useWorkoutSession({
   const detailStatus = ((): WorkoutDetailStatus => {
     if (session && session.id === createdHereSessionId) return 'local'
     if (!detailSessionId) return 'new'
-    if (detailQuery.data) return 'ready'
+    // A Video Workout card needs only the detail; an ordinary session is ready once
+    // its seed has run, so a stale cached detail refetching still reads as loading.
+    if (
+      detailQuery.data &&
+      (isVideoWorkout(detailQuery.data) || loadedSessionId === detailSessionId)
+    ) {
+      return 'ready'
+    }
     return detailQuery.isError ? 'error' : 'loading'
   })()
   const retryDetail = useCallback(() => {
@@ -552,9 +560,14 @@ export function useWorkoutSession({
 
   const deleteSessionMutation = useMutation({
     mutationFn: (id: string) => deleteWorkoutSession(id),
-    onSuccess: () => {
-      // A Video Workout has no sets, so exercise recents are unaffected.
-      invalidateSessionViews({ withSets: !(detailQuery.data && isVideoWorkout(detailQuery.data)) })
+    onSuccess: (_result, id) => {
+      // A Video Workout has no sets, so exercise recents are unaffected. Drop its
+      // cached detail so a reopened id cannot render the deleted card.
+      const wasVideoWorkout = Boolean(detailQuery.data && isVideoWorkout(detailQuery.data))
+      invalidateSessionViews({ withSets: !wasVideoWorkout })
+      if (wasVideoWorkout) {
+        queryClient.removeQueries({ queryKey: queryKeys.workoutSessions.editorDetail(id) })
+      }
     },
   })
 
