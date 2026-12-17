@@ -39,7 +39,7 @@ feature component
 |---|---|
 | calendar | `['calendar', { month }]` |
 | workout-sessions list | `['workout-sessions', 'list', filters]` |
-| workout-session detail | `['workout-sessions', 'detail', sessionId]` |
+| workout-session detail | `['workout-sessions', 'detail', sessionId]` — since 2026-12-17 (#0028) split into `['workout-sessions', 'editor-detail', sessionId]` and `['workout-sessions', 'history-detail', sessionId, date]` |
 | workout-sets history | `['workout-sets', 'history', exerciseId]` |
 | exercise catalog/search | `['exercises', 'search', filters]` (infinite), `['exercises', 'facets']` |
 | favourites | `['exercises', 'favourites']` |

@@ -134,6 +134,31 @@ describe('makePrivateMethod (envelope)', () => {
   })
 })
 
+describe('makePrivateMethod (server error logging)', () => {
+  it('logs only the label, error name and code for a 5xx, never row detail', async () => {
+    const spy = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const pgError = Object.assign(
+      new Error('Failing row contains (1, https://private.example/v, secret notes)'),
+      { code: 'XX000', details: 'Failing row contains (secret notes)', hint: 'secret hint' },
+    )
+    const run = makePrivateMethod(
+      async () => {
+        throw pgError
+      },
+      authedResolver(),
+      'GET /x',
+    )
+    const res = await run({ request: fakeRequest() })
+    expect(res.status).toBe(500)
+    expect(spy).toHaveBeenCalledTimes(1)
+    const logged = JSON.stringify(spy.mock.calls[0])
+    expect(logged).toContain('XX000')
+    expect(logged).not.toContain('secret')
+    expect(logged).not.toContain('private.example')
+    spy.mockRestore()
+  })
+})
+
 describe('makePrivateMethod (cookie merge)', () => {
   it('appends refreshed set-cookie entries onto the success response', async () => {
     const run = makePrivateMethod(

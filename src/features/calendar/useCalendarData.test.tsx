@@ -268,4 +268,95 @@ describe('useCalendarData', () => {
       vi.useRealTimers()
     }
   })
+
+  describe('multi-session day', () => {
+    const session = (id: string, extra: Record<string, unknown> = {}) => ({
+      id,
+      userId: 'user-1',
+      date: '2026-05-10',
+      sets: [],
+      totalVolume: 0,
+      exerciseCount: 0,
+      ...extra,
+    })
+
+    function setup(details: () => unknown) {
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async (input: RequestInfo | URL) => {
+          const url = String(input)
+          if (url.startsWith('/api/calendar-data')) {
+            return Response.json(calendarEnvelope({ workoutDate: '2026-05-10', totalWorkouts: 2 }))
+          }
+          if (url.startsWith('/api/workout-details')) {
+            return Response.json({ success: true, data: details() })
+          }
+          throw new Error(`Unexpected fetch ${url}`)
+        }),
+      )
+      const { wrapper, queryClient } = createQueryWrapper()
+      const hook = renderHook(() => useCalendarData('user-1'), { wrapper })
+      return { ...hook, queryClient }
+    }
+
+    it('exposes every session of the day and lets the selection drive selectedWorkout', async () => {
+      const { result } = setup(() => [
+        session('a', { name: 'Full Body' }),
+        session('b', { name: 'Yoga', videoUrl: 'https://example.com/y' }),
+      ])
+      await waitFor(() => expect(result.current.state.workoutData).toHaveLength(1))
+      act(() => result.current.actions.openWorkoutModal(new Date('2026-05-10T08:00:00.000Z')))
+      await waitFor(() => expect(result.current.state.daySessions).toHaveLength(2))
+      expect(result.current.state.selectedWorkout?.id).toBe('a')
+
+      act(() => result.current.actions.selectSession('b'))
+      expect(result.current.state.selectedSessionId).toBe('b')
+      expect(result.current.state.selectedWorkout?.id).toBe('b')
+    })
+
+    it('applies a location override to the session it names, not the first', async () => {
+      const { result } = setup(() => [session('a'), session('b')])
+      await waitFor(() => expect(result.current.state.workoutData).toHaveLength(1))
+      act(() => result.current.actions.openWorkoutModal(new Date('2026-05-10T08:00:00.000Z')))
+      await waitFor(() => expect(result.current.state.daySessions).toHaveLength(2))
+      act(() => result.current.actions.selectSession('b'))
+      act(() => result.current.actions.updateSessionLocation('b', 'Home'))
+      expect(result.current.state.selectedWorkout?.locationName).toBe('Home')
+      act(() => result.current.actions.selectSession('a'))
+      expect(result.current.state.selectedWorkout?.locationName).toBeUndefined()
+    })
+
+    it('clears the location override when the day data updates', async () => {
+      let location: string | undefined = 'Gym'
+      const { result, queryClient } = setup(() => [session('a', { locationName: location })])
+      await waitFor(() => expect(result.current.state.workoutData).toHaveLength(1))
+      act(() => result.current.actions.openWorkoutModal(new Date('2026-05-10T08:00:00.000Z')))
+      await waitFor(() => expect(result.current.state.selectedWorkout?.id).toBe('a'))
+      act(() => result.current.actions.updateSessionLocation('a', 'Override'))
+      expect(result.current.state.selectedWorkout?.locationName).toBe('Override')
+
+      // A later change (e.g. through VideoWorkoutForm) must not be masked.
+      location = 'Edited elsewhere'
+      await act(async () => {
+        await queryClient.invalidateQueries()
+      })
+      await waitFor(() =>
+        expect(result.current.state.selectedWorkout?.locationName).toBe('Edited elsewhere'),
+      )
+    })
+
+    it('falls back to the first session when the selected one disappears', async () => {
+      let rows = [session('a'), session('b')]
+      const { result, queryClient } = setup(() => rows)
+      await waitFor(() => expect(result.current.state.workoutData).toHaveLength(1))
+      act(() => result.current.actions.openWorkoutModal(new Date('2026-05-10T08:00:00.000Z')))
+      await waitFor(() => expect(result.current.state.daySessions).toHaveLength(2))
+      act(() => result.current.actions.selectSession('b'))
+      rows = [session('a')]
+      await act(async () => {
+        await queryClient.invalidateQueries()
+      })
+      await waitFor(() => expect(result.current.state.selectedWorkout?.id).toBe('a'))
+    })
+  })
 })

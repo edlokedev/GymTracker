@@ -1,6 +1,6 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useCallback, useMemo, useState } from 'react'
-import { queryKeys } from '@/lib/api/query-keys'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { invalidateWorkoutSessionData } from '@/lib/api/invalidate-workout-session-data'
 import type { WorkoutSession } from '@/lib/types/database'
 import { parseCalendarDate } from '@/lib/utils/calendar'
 import {
@@ -67,13 +67,10 @@ export function useWorkoutHistory({
     setLocationFilter(name)
   }, [])
 
-  // Invalidate every server view a session mutation can touch: the sessions
-  // list, the calendar summary, and exercise recents (duplicate/delete both add
-  // or remove workout_sets rows that feed the recents ranking).
+  // Delete and duplicate both add or remove workout_sets rows (exercise recents)
+  // and can introduce or drop a location, so they use the shared invalidation.
   const invalidateSessionViews = useCallback(() => {
-    void queryClient.invalidateQueries({ queryKey: queryKeys.workoutSessions.all })
-    void queryClient.invalidateQueries({ queryKey: queryKeys.calendar.all })
-    void queryClient.invalidateQueries({ queryKey: queryKeys.exercises.recent() })
+    invalidateWorkoutSessionData(queryClient, { setsChanged: true })
   }, [queryClient])
 
   // --- Detail modal (driven by a keyed detail query) ---
@@ -98,6 +95,14 @@ export function useWorkoutHistory({
     setSelectedDate(null)
     setIsModalOpen(false)
   }, [])
+
+  // A successful date edit moves the session in the refreshed list; close the
+  // open detail instead of showing it under its old date.
+  useEffect(() => {
+    if (!selectedSession) return
+    const current = sessions.find((session) => session.id === selectedSession.id)
+    if (current && current.date !== selectedSession.date) clearSelectedWorkout()
+  }, [sessions, selectedSession, clearSelectedWorkout])
 
   const openWorkoutDetails = useCallback(
     (session: WorkoutSession) => {
@@ -249,6 +254,7 @@ export function useWorkoutHistory({
       cancelDelete,
       openWorkoutDetails,
       closeDetailModal,
+      clearSelectedWorkout,
       removeDeletedSession,
       filterByLocation,
       updateSessionLocation,
