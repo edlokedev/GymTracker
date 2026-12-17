@@ -29,6 +29,10 @@
 //                the video_workouts migration)
 //   - anything else                                     -> 500 with server log
 
+// Shared by the GYM06 mapping and the route's own kind checks.
+export const KIND_SWITCH_MESSAGE =
+  "A workout can't switch between a Video Workout and a regular workout"
+
 export class NotFoundError extends Error {
   readonly kind = 'not_found' as const
   constructor(message = 'Not found') {
@@ -98,9 +102,7 @@ export function classifyPostgresError(error: PostgresLikeError): Error | null {
   if (code === '22007' || code === '22008') return new BadRequestError('Invalid request')
   if (code === '23505') return new ConflictError('Conflict')
   if (code === 'GYM05') return new ConflictError("Video Workouts can't have sets")
-  if (code === 'GYM06') {
-    return new ConflictError("A workout can't switch between a Video Workout and a regular workout")
-  }
+  if (code === 'GYM06') return new ConflictError(KIND_SWITCH_MESSAGE)
   if (code === '42P01') {
     return new BadRequestError('Workout template database tables are missing. Run migrations.')
   }

@@ -1,6 +1,11 @@
 import { createFileRoute, notFound as pageNotFound } from '@tanstack/react-router'
+import {
+  deriveVideoTimes,
+  normalizeVideoLink,
+  normalizeVideoName,
+} from '../features/video-workout/model'
 import { type PrivateHandlerContext, privateMethod } from '../lib/api/define-private-route'
-import { badRequest, notFound } from '../lib/api/errors'
+import { badRequest, conflict, KIND_SWITCH_MESSAGE, notFound } from '../lib/api/errors'
 import { parseIntParam } from '../lib/api/params'
 import { workoutSessionQueries } from '../lib/supabase/queries/workout-sessions'
 import { workoutTemplateQueries } from '../lib/supabase/queries/workout-templates'
@@ -16,6 +21,57 @@ function assertValidDate(date: unknown): void {
     (typeof date !== 'string' || !isValidCalendarDate(date))
   )
     badRequest('date must be a valid YYYY-MM-DD date')
+}
+
+// Video Workout POST: every rule from the spec, mirrored from the DB check so
+// the client gets a precise 400. Returns the validated insert input.
+function validateVideoWorkoutCreate(
+  input: Partial<WorkoutSessionInput>,
+): Omit<WorkoutSessionInput, 'user_id'> {
+  if ('date' in input) badRequest('date is derived from start_time for a Video Workout')
+  const videoUrl = typeof input.video_url === 'string' ? normalizeVideoLink(input.video_url) : null
+  if (!videoUrl) badRequest('video_url must be a valid http(s) link')
+  const name = normalizeVideoName(input.name)
+  if (!name) badRequest('name is required and must be 100 characters or fewer')
+  if (input.notes != null && typeof input.notes !== 'string') badRequest('notes must be a string')
+  const times = deriveVideoTimes(input.start_time, input.end_time, Date.now())
+  if (!times.ok) badRequest(times.error)
+  return {
+    ...input,
+    video_url: videoUrl as string,
+    name: name as string,
+    date: times.ok ? times.date : undefined,
+  }
+}
+
+// Video Workout PATCH: validate the resulting row. Metadata-only patches keep
+// the stored date; the date only moves through start_time + end_time.
+function validateVideoWorkoutPatch(updates: Partial<WorkoutSessionInput>): void {
+  if ('date' in updates) badRequest('date is derived from start_time for a Video Workout')
+  if (updates.name !== undefined) {
+    const name = normalizeVideoName(updates.name)
+    if (!name) badRequest('name is required and must be 100 characters or fewer')
+    updates.name = name as string
+  }
+  if ('start_time' in updates || 'end_time' in updates) {
+    const times = deriveVideoTimes(updates.start_time, updates.end_time, Date.now())
+    if (!times.ok) badRequest(times.error)
+    updates.date = times.ok ? times.date : undefined
+  }
+}
+
+// A video_url key in a PATCH may only change one link to another valid link;
+// anything that would flip the session kind is a 409, bad input a 400.
+function normalizePatchVideoLink(link: unknown, isVideoWorkout: boolean): string | undefined {
+  if (link === undefined) return undefined
+  if (link === null || link === '') {
+    if (isVideoWorkout) conflict(KIND_SWITCH_MESSAGE)
+    badRequest('video_url must be a valid http(s) link')
+  }
+  const normalized = typeof link === 'string' ? normalizeVideoLink(link) : null
+  if (!normalized) badRequest('video_url must be a valid http(s) link')
+  if (!isVideoWorkout) conflict(KIND_SWITCH_MESSAGE)
+  return normalized as string
 }
 
 // Private workout-session CRUD. Identity is derived from the Supabase session
@@ -104,6 +160,9 @@ export const createWorkoutSession = async ({ user, supabase, request }: PrivateH
     if (trimmed.length > 100) badRequest('location_name must be 100 characters or fewer')
     input.location_name = trimmed === '' ? undefined : trimmed
   }
+  if (input.video_url !== undefined) {
+    return workoutSessionQueries.create(supabase, user.id, validateVideoWorkoutCreate(input))
+  }
   return workoutSessionQueries.create(supabase, user.id, input)
 }
 
@@ -129,6 +188,14 @@ export const patchWorkoutSession = async ({ supabase, request, url }: PrivateHan
     if (trimmed.length > 100) badRequest('location_name must be 100 characters or fewer')
     updates.location_name = trimmed === '' ? null : trimmed
   }
+
+  // Validate the resulting row: the current kind decides which rules apply.
+  const current = await workoutSessionQueries.getById(supabase, sessionId as string)
+  if (!current) notFound('Session not found')
+  const isVideoWorkout = Boolean(current?.video_url)
+  const link = normalizePatchVideoLink(updates.video_url, isVideoWorkout)
+  if (isVideoWorkout) validateVideoWorkoutPatch(updates)
+  if (link !== undefined) updates.video_url = link
 
   const session = await workoutSessionQueries.update(supabase, sessionId as string, updates)
   if (!session) notFound('Session not found')
