@@ -8,6 +8,7 @@ export interface WorkoutCalendarData {
   sessionIds: string[]
   intensity: 'light' | 'moderate' | 'intense'
   duration?: number // in minutes
+  hasVideoWorkout: boolean // a Video Workout is logged that day (no link: a day can hold two)
 }
 
 export interface CalendarDataRequest {
@@ -58,6 +59,8 @@ export interface WorkoutDetailResponse {
 export interface WorkoutSessionWithSets {
   id: string
   userId: string
+  name?: string // Video Workout title (and ordinary session name)
+  videoUrl?: string // Video Link; present marks a Video Workout
   date: string
   duration?: number
   notes?: string
