@@ -38,9 +38,9 @@ function validateVideoWorkoutCreate(
   if (!times.ok) badRequest(times.error)
   return {
     ...input,
-    video_url: videoUrl as string,
-    name: name as string,
-    date: times.ok ? times.date : undefined,
+    video_url: videoUrl,
+    name,
+    date: times.date,
   }
 }
 
@@ -51,12 +51,12 @@ function validateVideoWorkoutPatch(updates: Partial<WorkoutSessionInput>): void 
   if (updates.name !== undefined) {
     const name = normalizeVideoName(updates.name)
     if (!name) badRequest('name is required and must be 100 characters or fewer')
-    updates.name = name as string
+    updates.name = name
   }
   if ('start_time' in updates || 'end_time' in updates) {
     const times = deriveVideoTimes(updates.start_time, updates.end_time, Date.now())
     if (!times.ok) badRequest(times.error)
-    updates.date = times.ok ? times.date : undefined
+    updates.date = times.date
   }
 }
 
@@ -71,7 +71,7 @@ function normalizePatchVideoLink(link: unknown, isVideoWorkout: boolean): string
   const normalized = typeof link === 'string' ? normalizeVideoLink(link) : null
   if (!normalized) badRequest('video_url must be a valid http(s) link')
   if (!isVideoWorkout) conflict(KIND_SWITCH_MESSAGE)
-  return normalized as string
+  return normalized
 }
 
 // Private workout-session CRUD. Identity is derived from the Supabase session
@@ -192,7 +192,7 @@ export const patchWorkoutSession = async ({ supabase, request, url }: PrivateHan
   // Validate the resulting row: the current kind decides which rules apply.
   const current = await workoutSessionQueries.getById(supabase, sessionId as string)
   if (!current) notFound('Session not found')
-  const isVideoWorkout = Boolean(current?.video_url)
+  const isVideoWorkout = Boolean(current.video_url)
   const link = normalizePatchVideoLink(updates.video_url, isVideoWorkout)
   if (isVideoWorkout) validateVideoWorkoutPatch(updates)
   if (link !== undefined) updates.video_url = link
