@@ -1,7 +1,7 @@
 // Video Workout rules shared by the API routes and (later) the form: link
 // policy, name policy, offset-qualified timestamp parsing and date derivation.
 // See ADR-0008 and the Video Workouts spec §2.
-import { isValidCalendarDate } from '../../lib/utils/calendar'
+import { dayjs, getLocalCalendarDate, isValidCalendarDate } from '../../lib/utils/calendar'
 
 const MAX_LINK_LENGTH = 2048
 const MAX_NAME_LENGTH = 100
@@ -108,4 +108,79 @@ export function deriveVideoTimes(start: unknown, end: unknown, nowMs: number): V
     return { ok: false, error: 'Video Workout cannot be dated in the future' }
   }
   return { ok: true, date: s.localDate }
+}
+
+// --- Form helpers (client side) ---
+
+const DATETIME_LOCAL_FORMAT = 'YYYY-MM-DDTHH:mm'
+const PAST_DAY_FINISH_HOUR = 18
+
+// A <input type=datetime-local> value for a local Date (no seconds, no offset).
+export function formatDatetimeLocal(d: Date): string {
+  return dayjs(d).format(DATETIME_LOCAL_FORMAT)
+}
+
+// Finished-at default: today (or no date) -> now; a past date -> 18:00 that day
+// (a 10 h cap means an 18:00 finish never crosses midnight); a future date is
+// clamped to now since a Video Workout cannot be future-dated.
+export function initialFinishedAt(defaultDate: string | undefined, now: Date): string {
+  if (!defaultDate || defaultDate >= getLocalCalendarDate(now)) return formatDatetimeLocal(now)
+  return `${defaultDate}T${PAST_DAY_FINISH_HOUR}:00`
+}
+
+// Offset-qualified start/end strings in the user's local offset for the API:
+// start = finished-at minus minutes. The server derives `date` from the start
+// string's own offset, so each string carries its own local offset.
+export function buildVideoTimes(
+  finishedAtLocal: string,
+  minutes: number,
+): { start_time: string; end_time: string } {
+  const end = dayjs(finishedAtLocal)
+  const start = end.subtract(minutes, 'minute')
+  return { start_time: start.format(), end_time: end.format() }
+}
+
+export function minutesBetween(startIso: string, endIso: string): number {
+  return Math.round((new Date(endIso).getTime() - new Date(startIso).getTime()) / 60_000)
+}
+
+export interface VideoFormInput {
+  name: string
+  link: string
+  minutes: string
+  finishedAt: string
+}
+
+export interface VideoFormValue {
+  name: string
+  link: string
+  minutes: number
+  finishedAt: string
+}
+
+export type VideoFormErrors = Partial<Record<keyof VideoFormInput, string>>
+
+export type VideoFormResult =
+  | { ok: true; value: VideoFormValue }
+  | { ok: false; errors: VideoFormErrors }
+
+export function validateVideoForm(input: VideoFormInput, now: Date): VideoFormResult {
+  const errors: VideoFormErrors = {}
+  const name = normalizeVideoName(input.name)
+  if (name === null) errors.name = 'Enter a name (up to 100 characters).'
+  const link = normalizeVideoLink(input.link)
+  if (link === null) errors.link = 'Enter a valid http(s) link.'
+  const minutesText = input.minutes.trim()
+  const minutes = /^\d+$/.test(minutesText) ? Number(minutesText) : Number.NaN
+  if (!(minutes >= 1 && minutes <= 600))
+    errors.minutes = 'Minutes must be a whole number from 1 to 600.'
+  const finishedAtValid =
+    /^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}$/.test(input.finishedAt) &&
+    dayjs(input.finishedAt).isValid()
+  if (!finishedAtValid) errors.finishedAt = 'Choose when you finished.'
+  else if (input.finishedAt > formatDatetimeLocal(now)) {
+    errors.finishedAt = 'Finished-at cannot be in the future.'
+  }
+  if (name === null || link === null || Object.keys(errors).length > 0) return { ok: false, errors }
+  return { ok: true, value: { name, link, minutes, finishedAt: input.finishedAt } }
 }
