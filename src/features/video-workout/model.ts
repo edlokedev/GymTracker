@@ -175,8 +175,7 @@ export function validateVideoForm(input: VideoFormInput, now: Date): VideoFormRe
   if (!(minutes >= 1 && minutes <= 600))
     errors.minutes = 'Minutes must be a whole number from 1 to 600.'
   const finishedAtValid =
-    /^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}$/.test(input.finishedAt) &&
-    dayjs(input.finishedAt).isValid()
+    /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(input.finishedAt) && dayjs(input.finishedAt).isValid()
   if (!finishedAtValid) errors.finishedAt = 'Choose when you finished.'
   else if (input.finishedAt > formatDatetimeLocal(now)) {
     errors.finishedAt = 'Finished-at cannot be in the future.'
