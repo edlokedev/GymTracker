@@ -156,11 +156,6 @@ export function WorkoutDetailModal({
     await detail.actions.confirmDelete()
   }
 
-  const handleLogVideo = () => {
-    if (!onLogVideoWorkout) return
-    onLogVideoWorkout()
-  }
-
   const workoutLabel = getWorkoutDetailLabel(workout)
   const exerciseGroups = workout ? groupWorkoutSetsByExercise(workout.sets) : []
 
@@ -450,7 +445,7 @@ export function WorkoutDetailModal({
               {onLogVideoWorkout && (
                 <button
                   type="button"
-                  onClick={handleLogVideo}
+                  onClick={onLogVideoWorkout}
                   disabled={detail.isDeleting}
                   className="mr-auto inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-purple-300 bg-purple-50 px-3 text-sm font-semibold text-purple-700 transition-colors hover:bg-purple-100 disabled:opacity-50 dark:border-purple-800 dark:bg-purple-950/30 dark:text-purple-300"
                 >

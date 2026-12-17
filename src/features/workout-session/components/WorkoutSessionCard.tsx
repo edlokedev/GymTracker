@@ -112,7 +112,7 @@ export function WorkoutSessionCard({
             onClick={(e) => e.stopPropagation()}
             aria-label={`Edit ${sessionLabel}`}
             title={`Edit ${sessionLabel}`}
-            className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-blue-200 bg-blue-50 text-blue-700 transition-colors hover:bg-blue-100 dark:border-blue-800 dark:bg-blue-950/40 dark:text-blue-300 dark:hover:bg-blue-900/40"
+            className={editClasses}
           >
             <EditIcon className="h-5 w-5" />
             <span className="sr-only">Edit {sessionLabel}</span>
