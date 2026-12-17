@@ -1,5 +1,10 @@
+import { useState } from 'react'
+import {
+  VideoWorkoutForm,
+  type VideoWorkoutFormMode,
+} from '@/features/video-workout/components/VideoWorkoutForm'
 import { useAuth } from '@/lib/auth'
-import { formatDisplayDate, isToday } from '@/lib/utils/calendar'
+import { formatDisplayDate, getLocalCalendarDate, isToday } from '@/lib/utils/calendar'
 import { findWorkoutDayForDate } from '../model'
 import { useCalendarData } from '../useCalendarData'
 import { RollingCalendarGrid } from './RollingCalendarGrid'
@@ -8,6 +13,14 @@ import { WorkoutSummaryStats } from './WorkoutSummaryStats'
 
 type CalendarDashboardController = ReturnType<typeof useCalendarData>
 type CalendarDashboardUser = ReturnType<typeof useAuth>['user']
+
+// The Video Workout form is hosted here, over the calendar; the day modal is
+// always closed first so the two dialogs never stack.
+interface VideoFormState {
+  mode: VideoWorkoutFormMode
+  sessionId?: string
+  defaultDate?: string
+}
 
 export const CalendarDashboard: React.FC = () => {
   const { user } = useAuth()
@@ -28,6 +41,7 @@ export function CalendarDashboardContent({
   showSummaryStats = true,
 }: CalendarDashboardContentProps) {
   const { state, actions } = calendar
+  const [videoForm, setVideoForm] = useState<VideoFormState | null>(null)
 
   if (!user) {
     return (
@@ -59,6 +73,41 @@ export function CalendarDashboardContent({
 
     if (workoutDay?.hasWorkout) {
       actions.openWorkoutModal(date)
+      return
+    }
+
+    // Empty past and today days log a Video Workout; future days never reach
+    // here (their cells are disabled), guard anyway.
+    const dayKey = getLocalCalendarDate(date)
+    if (dayKey <= getLocalCalendarDate(new Date())) {
+      setVideoForm({ mode: 'create', defaultDate: dayKey })
+    }
+  }
+
+  const handleLogVideoFromModal = () => {
+    const dayKey = state.selectedDate ? getLocalCalendarDate(state.selectedDate) : undefined
+    actions.closeWorkoutModal()
+    setVideoForm({ mode: 'create', defaultDate: dayKey })
+  }
+
+  const handleVideoSaved = ({
+    id,
+    date,
+    previousDate,
+  }: {
+    id: string
+    date: string
+    previousDate?: string
+  }) => {
+    // An edit that moved the session to another date would leave the day modal
+    // showing "No workout found" for it; close it.
+    if (
+      previousDate &&
+      previousDate !== date &&
+      state.isModalOpen &&
+      state.selectedWorkout?.id === id
+    ) {
+      actions.closeWorkoutModal()
     }
   }
 
@@ -213,14 +262,28 @@ export function CalendarDashboardContent({
         workout={state.selectedWorkout}
         selectedDate={state.selectedDate}
         isLoading={state.isLoading}
+        sessions={state.daySessions}
+        onSelectSession={actions.selectSession}
+        onEditVideoWorkout={(id) => setVideoForm({ mode: 'edit', sessionId: id })}
+        onDuplicateVideoWorkout={(id) => setVideoForm({ mode: 'duplicate', sessionId: id })}
+        onLogVideoWorkout={handleLogVideoFromModal}
         onWorkoutDeleted={async () => {
           actions.closeWorkoutModal()
           actions.refreshData()
         }}
-        onLocationUpdated={(_id, locationName) => {
-          actions.updateSelectedWorkoutLocation(locationName)
-        }}
+        onLocationUpdated={actions.updateSessionLocation}
       />
+
+      {videoForm && (
+        <VideoWorkoutForm
+          open
+          mode={videoForm.mode}
+          sessionId={videoForm.sessionId}
+          defaultDate={videoForm.defaultDate}
+          onClose={() => setVideoForm(null)}
+          onSaved={handleVideoSaved}
+        />
+      )}
     </div>
   )
 }
