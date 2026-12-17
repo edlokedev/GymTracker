@@ -19,7 +19,10 @@ const managerProps = vi.hoisted(() => ({
   current: {} as {
     existingSession?: { id: string }
     initialTemplateId?: string
+    requestedSessionId?: string
     onSessionSave?: (session: unknown) => void
+    onLeaveToHistory?: () => void
+    onVideoWorkoutViewChange?: (isVideoWorkoutView: boolean) => void
   },
 }))
 
@@ -147,5 +150,40 @@ describe('WorkoutPage session id in the URL', () => {
     rerender(<WorkoutPage />)
 
     expect(managerProps.current.existingSession).toBeUndefined()
+  })
+})
+
+describe('WorkoutPage Video Workout deep link', () => {
+  beforeEach(() => {
+    authState.isAuthenticated = true
+    authState.user = { id: 'user-1' }
+    routerState.search = { sessionId: 'video-1' }
+    routerState.navigate.mockReset()
+    managerProps.current = {}
+  })
+
+  afterEach(() => {
+    cleanup()
+    authState.isAuthenticated = false
+    authState.user = null
+  })
+
+  it('passes the requested id to the manager on the very first render', () => {
+    render(<WorkoutPage />)
+    expect(managerProps.current.requestedSessionId).toBe('video-1')
+  })
+
+  it('leaves for history, replacing the URL entry', () => {
+    render(<WorkoutPage />)
+    act(() => managerProps.current.onLeaveToHistory?.())
+    expect(routerState.navigate).toHaveBeenCalledWith({ to: '/history', replace: true })
+  })
+
+  it('hides the page heading and subtitle while a Video Workout shows', () => {
+    render(<WorkoutPage />)
+    expect(screen.getByRole('heading', { name: 'Edit Workout' })).toBeInTheDocument()
+    act(() => managerProps.current.onVideoWorkoutViewChange?.(true))
+    expect(screen.queryByRole('heading', { name: 'Edit Workout' })).not.toBeInTheDocument()
+    expect(screen.queryByText(/Track your exercises/)).not.toBeInTheDocument()
   })
 })
