@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { InlineError } from '@/components/ui/InlineError'
 import { StatusBadge } from '@/components/ui/StatusBadge'
@@ -8,7 +9,7 @@ import { createWorkoutTemplateFromSession } from '@/features/workout-templates/c
 import type { ExerciseWithParsedFields, WorkoutSession } from '@/lib/types/database'
 import { getTrackingType } from '@/lib/utils/exercise-tracking'
 import { formatExerciseName } from '@/lib/utils/text'
-import { fetchLocationNames } from '../client'
+import { locationNamesOptions } from '../client'
 import { getNextActiveExerciseId } from '../model'
 import { useWorkoutSession } from '../useWorkoutSession'
 import ExerciseCard, { type ExerciseCardActions } from './ExerciseCard'
@@ -64,18 +65,8 @@ export default function WorkoutSessionManager({
     actions,
   } = workout
 
-  const [locationNames, setLocationNames] = useState<string[]>([])
-  const loadLocationNames = useCallback(async () => {
-    try {
-      const names = await fetchLocationNames()
-      setLocationNames(names)
-    } catch {
-      // non-critical — autocomplete just won't pre-populate
-    }
-  }, [])
-  useEffect(() => {
-    void loadLocationNames()
-  }, [loadLocationNames])
+  // Non-critical: autocomplete just stays empty if the query fails.
+  const { data: locationNames = [] } = useQuery(locationNamesOptions())
 
   // `action` resolves true on success (dialog closes) or false on failure
   // (dialog stays open and shows commandError, so the error is never hidden
