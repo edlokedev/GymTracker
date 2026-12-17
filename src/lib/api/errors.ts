@@ -22,7 +22,11 @@
 //                what to fix.
 //   - 22P02 / 23514 / 23502 (invalid text rep, check,   -> BadRequestError -> 400
 //                not-null violation); generic message, no raw Postgres text
+//   - 22007 / 22008 (invalid datetime format / field    -> BadRequestError -> 400
+//                overflow); backstop, routes validate timestamps first
 //   - 23505    (unique_violation)                       -> ConflictError -> 409
+//   - GYM05 / GYM06 (Video Workout invariants, see      -> ConflictError -> 409
+//                the video_workouts migration)
 //   - anything else                                     -> 500 with server log
 
 export class NotFoundError extends Error {
@@ -91,7 +95,12 @@ export function classifyPostgresError(error: PostgresLikeError): Error | null {
   if (code === '22P02' || code === '23514' || code === '23502') {
     return new BadRequestError('Invalid request')
   }
+  if (code === '22007' || code === '22008') return new BadRequestError('Invalid request')
   if (code === '23505') return new ConflictError('Conflict')
+  if (code === 'GYM05') return new ConflictError("Video Workouts can't have sets")
+  if (code === 'GYM06') {
+    return new ConflictError("A workout can't switch between a Video Workout and a regular workout")
+  }
   if (code === '42P01') {
     return new BadRequestError('Workout template database tables are missing. Run migrations.')
   }
