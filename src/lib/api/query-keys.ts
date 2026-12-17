@@ -83,6 +83,12 @@ export const queryKeys = {
     data: (params: ProgressParams = {}) => ['progress', params] as const,
   },
 
+  videoWorkouts: {
+    all: ['video-workouts'] as const,
+    /** Past Video Links for suggestions; user-scoped so accounts never share a cache entry. */
+    links: (userId: string) => ['video-workouts', 'links', userId] as const,
+  },
+
   locations: {
     all: ['workout-locations'] as const,
     list: () => ['workout-locations'] as const,
