@@ -87,6 +87,8 @@ export function WorkoutDetailModal({
     const previousLocation = workout.locationName ?? ''
     const trimmed = locationInput.trim()
     const value = trimmed === '' ? null : trimmed
+    // Nothing changed (e.g. focus then blur): no PATCH, no cache churn.
+    if (value === (workout.locationName ?? null)) return
     try {
       await updateWorkoutSessionLocation(capturedId, value)
       invalidateWorkoutSessionData(queryClient, { setsChanged: false })
@@ -441,13 +443,13 @@ export function WorkoutDetailModal({
           <InlineError message={detail.duplicateError} />
 
           {workout && (
-            <div className="flex w-full items-center justify-end gap-3">
+            <div className="flex w-full flex-wrap items-center justify-end gap-3">
               {onLogVideoWorkout && (
                 <button
                   type="button"
                   onClick={onLogVideoWorkout}
                   disabled={detail.isDeleting}
-                  className="mr-auto inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-purple-300 bg-purple-50 px-3 text-sm font-semibold text-purple-700 transition-colors hover:bg-purple-100 disabled:opacity-50 dark:border-purple-800 dark:bg-purple-950/30 dark:text-purple-300"
+                  className="mr-auto inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-purple-300 bg-purple-50 px-3 text-sm font-semibold text-purple-700 transition-colors hover:bg-purple-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-purple-800 dark:bg-purple-950/30 dark:text-purple-300"
                 >
                   <VideoMarker className="h-4 w-4" />
                   Log video workout

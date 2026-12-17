@@ -1,5 +1,6 @@
 import { act, renderHook } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
+import { queryKeys } from '@/lib/api/query-keys'
 import { createQueryWrapper } from '../../../test/queryWrapper'
 import { useWorkoutDetailActions } from './useWorkoutDetailActions'
 
@@ -51,5 +52,26 @@ describe('useWorkoutDetailActions', () => {
       await result.current.actions.confirmDelete()
     })
     expect(onDeleteWorkout).toHaveBeenCalledWith('a')
+  })
+
+  it('a fallback delete invalidates exercise recents (sets were removed)', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => Response.json({ success: true, data: { id: 'a' } })),
+    )
+    const { wrapper, queryClient } = createQueryWrapper()
+    const spy = vi.spyOn(queryClient, 'invalidateQueries')
+    const { result } = renderHook(
+      () => useWorkoutDetailActions({ isOpen: true, onClose: vi.fn(), workoutId: 'a' }),
+      { wrapper },
+    )
+    act(() => result.current.actions.requestDelete('a'))
+    await act(async () => {
+      await result.current.actions.confirmDelete()
+    })
+    const keys = spy.mock.calls.map(([f]) => JSON.stringify(f?.queryKey))
+    expect(keys).toContain(JSON.stringify(queryKeys.exercises.recent()))
+    expect(keys).toContain(JSON.stringify(queryKeys.locations.all))
+    vi.unstubAllGlobals()
   })
 })

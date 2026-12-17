@@ -7,6 +7,8 @@ interface RollingCalendarGridProps {
   workoutData: WorkoutCalendarData[]
   dateRange: { start: Date; end: Date }
   onDayClick: (date: Date) => void
+  /** While the window loads, workoutData is empty: empty cells must not offer logging. */
+  isLoading?: boolean
 }
 
 const WEEKDAY_LABELS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
@@ -30,6 +32,7 @@ export const RollingCalendarGrid: React.FC<RollingCalendarGridProps> = ({
   workoutData,
   dateRange,
   onDayClick,
+  isLoading = false,
 }) => {
   // Build a lookup map: "YYYY-MM-DD" -> WorkoutCalendarData
   const workoutMap = useMemo(() => {
@@ -85,7 +88,7 @@ export const RollingCalendarGrid: React.FC<RollingCalendarGridProps> = ({
           const isNewMonth = day.date() === 1
           // Empty past and today cells open the log-video-workout form; future
           // empty days stay disabled.
-          const canLogVideo = !hasWorkout && !day.isAfter(today, 'day')
+          const canLogVideo = !isLoading && !hasWorkout && !day.isAfter(today, 'day')
           const clickable = hasWorkout || canLogVideo
 
           const cellClasses = [

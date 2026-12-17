@@ -69,6 +69,8 @@ export function CalendarDashboardContent({
   }
 
   const handleDayClick = (date: Date) => {
+    // Empty data while loading would misread every day as empty.
+    if (state.isLoading) return
     const workoutDay = findWorkoutDayForDate(state.workoutData, date)
 
     if (workoutDay?.hasWorkout) {
@@ -88,27 +90,6 @@ export function CalendarDashboardContent({
     const dayKey = state.selectedDate ? getLocalCalendarDate(state.selectedDate) : undefined
     actions.closeWorkoutModal()
     setVideoForm({ mode: 'create', defaultDate: dayKey })
-  }
-
-  const handleVideoSaved = ({
-    id,
-    date,
-    previousDate,
-  }: {
-    id: string
-    date: string
-    previousDate?: string
-  }) => {
-    // An edit that moved the session to another date would leave the day modal
-    // showing "No workout found" for it; close it.
-    if (
-      previousDate &&
-      previousDate !== date &&
-      state.isModalOpen &&
-      state.selectedWorkout?.id === id
-    ) {
-      actions.closeWorkoutModal()
-    }
   }
 
   return (
@@ -194,6 +175,7 @@ export function CalendarDashboardContent({
               workoutData={state.workoutData}
               dateRange={state.dateRange}
               onDayClick={handleDayClick}
+              isLoading={state.isLoading}
             />
           </div>
 
@@ -281,7 +263,8 @@ export function CalendarDashboardContent({
           sessionId={videoForm.sessionId}
           defaultDate={videoForm.defaultDate}
           onClose={() => setVideoForm(null)}
-          onSaved={handleVideoSaved}
+          // The form runs the shared invalidation itself; nothing else to do here.
+          onSaved={() => {}}
         />
       )}
     </div>

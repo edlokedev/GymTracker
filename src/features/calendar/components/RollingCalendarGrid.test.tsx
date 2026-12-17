@@ -57,4 +57,16 @@ describe('RollingCalendarGrid', () => {
     const plain = screen.getByRole('button', { name: 'December 13, 2026 — has workout' })
     expect(plain.querySelector('[data-testid="video-marker"]')).toBeNull()
   })
+
+  it('keeps empty cells disabled and unlabelled while the calendar is loading', () => {
+    const onDayClick = vi.fn()
+    render(
+      <RollingCalendarGrid workoutData={[]} dateRange={range} onDayClick={onDayClick} isLoading />,
+    )
+    const past = screen.getByRole('button', { name: 'December 12, 2026' })
+    expect(past).toBeDisabled()
+    fireEvent.click(past)
+    expect(onDayClick).not.toHaveBeenCalled()
+    expect(screen.queryByRole('button', { name: /log video workout/ })).not.toBeInTheDocument()
+  })
 })

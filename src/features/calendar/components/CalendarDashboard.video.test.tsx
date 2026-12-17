@@ -70,11 +70,18 @@ interface HarnessProps {
   days?: WorkoutSessionWithSets[]
   workoutData?: WorkoutCalendarData[]
   open?: boolean
+  isLoading?: boolean
   actionsSpy?: Partial<Controller['actions']>
 }
 
 // A stateful stand-in for useCalendarData so closing the modal really hides it.
-function Harness({ days = [], workoutData = [], open = false, actionsSpy = {} }: HarnessProps) {
+function Harness({
+  days = [],
+  workoutData = [],
+  open = false,
+  isLoading = false,
+  actionsSpy = {},
+}: HarnessProps) {
   const [isModalOpen, setOpen] = useState(open)
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const selected = days.find((d) => d.id === selectedId) ?? days[0] ?? null
@@ -82,7 +89,7 @@ function Harness({ days = [], workoutData = [], open = false, actionsSpy = {} }:
     state: {
       currentDate: new Date(2026, 11, 17),
       dateRange: { start: new Date(2026, 11, 10, 12), end: new Date(2026, 11, 20, 12) },
-      isLoading: false,
+      isLoading,
       error: null,
       workoutData,
       summaryStats: {
@@ -154,6 +161,14 @@ describe('CalendarDashboard video workouts', () => {
     fireEvent.click(screen.getByRole('button', { name: 'December 12, 2026 — log video workout' }))
     expect(screen.getByRole('dialog', { name: 'Log video workout' })).toBeInTheDocument()
     expect(finishedAt()).toBe('2026-12-12T18:00')
+  })
+
+  it('a pending calendar disables empty cells and opens nothing', () => {
+    renderDashboard({ isLoading: true })
+    const cell = screen.getByRole('button', { name: 'December 12, 2026' })
+    expect(cell).toBeDisabled()
+    fireEvent.click(cell)
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 
   it('today opens the form with finished-at now', () => {

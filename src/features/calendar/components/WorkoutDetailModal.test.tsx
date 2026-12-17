@@ -2,6 +2,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import type { MouseEventHandler, ReactElement, ReactNode } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { updateWorkoutSessionLocation } from '@/features/workout-detail/client'
+import { queryKeys } from '@/lib/api/query-keys'
 import { createQueryWrapper } from '../../../../test/queryWrapper'
 import { WorkoutDetailModal } from './WorkoutDetailModal'
 
@@ -402,6 +403,64 @@ describe('WorkoutDetailModal', () => {
       await new Promise((r) => setTimeout(r, 0))
       expect(onLocationUpdated).not.toHaveBeenCalled()
       expect(screen.getByLabelText('Location')).toHaveValue('Elsewhere')
+    })
+  })
+
+  describe('location edit', () => {
+    const date = new Date('2026-04-25T00:00:00.000Z')
+    const located = { ...workout, locationName: 'Gym' }
+
+    function renderWithClient(ui: ReactElement) {
+      const view = createQueryWrapper()
+      const spy = vi.spyOn(view.queryClient, 'invalidateQueries')
+      render(ui, { wrapper: view.wrapper })
+      return { spy }
+    }
+
+    it('invalidates shared views but not exercise recents (no sets changed)', async () => {
+      vi.mocked(updateWorkoutSessionLocation).mockClear()
+      const { spy } = renderWithClient(
+        <WorkoutDetailModal
+          isOpen
+          onClose={vi.fn()}
+          workout={located}
+          selectedDate={date}
+          isLoading={false}
+        />,
+      )
+      const input = screen.getByLabelText('Location')
+      fireEvent.change(input, { target: { value: 'Home' } })
+      fireEvent.blur(input)
+      await waitFor(() =>
+        expect(updateWorkoutSessionLocation).toHaveBeenCalledWith('workout-1', 'Home'),
+      )
+      const keys = spy.mock.calls.map(([f]) => JSON.stringify(f?.queryKey))
+      await waitFor(() => expect(keys.length).toBeGreaterThan(0))
+      expect(keys).toContain(JSON.stringify(queryKeys.locations.all))
+      expect(keys).not.toContain(JSON.stringify(queryKeys.exercises.recent()))
+    })
+
+    it('skips the PATCH and invalidation when the value is unchanged', async () => {
+      vi.mocked(updateWorkoutSessionLocation).mockClear()
+      const onLocationUpdated = vi.fn()
+      const { spy } = renderWithClient(
+        <WorkoutDetailModal
+          isOpen
+          onClose={vi.fn()}
+          workout={located}
+          selectedDate={date}
+          isLoading={false}
+          onLocationUpdated={onLocationUpdated}
+        />,
+      )
+      const input = screen.getByLabelText('Location')
+      fireEvent.focus(input)
+      fireEvent.blur(input)
+      // An emptied field on a session with no location is also unchanged.
+      await new Promise((r) => setTimeout(r, 0))
+      expect(updateWorkoutSessionLocation).not.toHaveBeenCalled()
+      expect(onLocationUpdated).not.toHaveBeenCalled()
+      expect(spy).not.toHaveBeenCalled()
     })
   })
 })
