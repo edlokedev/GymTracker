@@ -68,6 +68,11 @@ const expected: Record<string, { load: () => Promise<unknown>; path: string; met
       path: '/api/workout-details',
       methods: ['GET'],
     },
+    videoLinks: {
+      load: () => import('../../src/routes/api.video-links'),
+      path: '/api/video-links',
+      methods: ['GET'],
+    },
     workoutLocations: {
       load: () => import('../../src/routes/api.workout-locations'),
       path: '/api/workout-locations',
@@ -100,8 +105,8 @@ type RouteModule = {
 }
 
 describe('server route registration', () => {
-  it('covers all 17 server route modules', () => {
-    expect(Object.keys(expected)).toHaveLength(17)
+  it('covers all 18 server route modules', () => {
+    expect(Object.keys(expected)).toHaveLength(18)
   })
 
   for (const [name, { load, path, methods }] of Object.entries(expected)) {

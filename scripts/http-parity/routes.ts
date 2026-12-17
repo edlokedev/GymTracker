@@ -20,6 +20,7 @@ export const routes: RouteSpec[] = [
   { path: '/api/muscle-groups', methods: ['GET'] },
   { path: '/api/next-workout', methods: ['GET'] },
   { path: '/api/progress', methods: ['GET'] },
+  { path: '/api/video-links', methods: ['GET'] },
   { path: '/api/workout-details', methods: ['GET'] },
   { path: '/api/workout-locations', methods: ['GET'] },
   { path: '/api/workout-sessions', methods: ['GET', 'POST', 'PATCH', 'DELETE'] },

@@ -85,6 +85,18 @@ const SESSION_COLUMNS =
 const SET_COLUMNS =
   'id, workout_id, exercise_id, set_number, weight, reps, rest_time, notes, duration_seconds, distance_km, incline, speed_kmh, created_at, updated_at'
 
+export interface VideoLinkSuggestion {
+  videoUrl: string
+  name: string
+  durationMinutes: number
+  locationName: string | null
+}
+
+// PostgREST silently caps a response at max-rows, so ask for a bounded window
+// of the newest Video Workouts and dedupe in the handler.
+const VIDEO_LINK_READ_LIMIT = 200
+const VIDEO_LINK_MAX_SUGGESTIONS = 50
+
 export const workoutSessionQueries = {
   // Paginated list of the authenticated user's workout sessions.
   // RLS already filters to auth.uid() = user_id; we still rely on the server
@@ -423,6 +435,41 @@ export const workoutSessionQueries = {
       .map((r) => r.location_name)
       .filter((n): n is string => n !== null && n.trim() !== '')
     return [...new Set(names)].sort((a, b) => a.localeCompare(b))
+  },
+
+  // Past Video Links for suggestions: newest workout first (end_time desc, id
+  // desc), one entry per link (the latest wins), at most 50.
+  async listVideoLinks(supabase: SB): Promise<VideoLinkSuggestion[]> {
+    const { data, error } = await queryClient(supabase)
+      .from('workout_sessions')
+      .select('id, name, start_time, end_time, location_name, video_url')
+      .not('video_url', 'is', null)
+      .order('end_time', { ascending: false })
+      .order('id', { ascending: false })
+      .limit(VIDEO_LINK_READ_LIMIT)
+
+    assertPostgresOk(error)
+    const rows = (data ?? []) as Pick<
+      SessionRow,
+      'name' | 'start_time' | 'end_time' | 'location_name' | 'video_url'
+    >[]
+
+    const byLink = new Map<string, VideoLinkSuggestion>()
+    for (const row of rows) {
+      if (!row.video_url || byLink.has(row.video_url)) continue
+      byLink.set(row.video_url, {
+        videoUrl: row.video_url,
+        name: row.name ?? '',
+        durationMinutes: row.end_time
+          ? Math.round(
+              (new Date(row.end_time).getTime() - new Date(row.start_time).getTime()) / 60_000,
+            )
+          : 0,
+        locationName: row.location_name ?? null,
+      })
+      if (byLink.size === VIDEO_LINK_MAX_SUGGESTIONS) break
+    }
+    return [...byLink.values()]
   },
 
   async delete(supabase: SB, id: string): Promise<boolean> {
