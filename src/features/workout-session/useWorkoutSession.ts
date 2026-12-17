@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { queryKeys } from '@/lib/api/query-keys'
+import { invalidateWorkoutSessionData } from '@/lib/api/invalidate-workout-session-data'
 import type {
   ExerciseWithParsedFields,
   WorkoutSession,
@@ -327,31 +327,16 @@ export function useWorkoutSession({
     // eager id swap and the detail arriving.
   }, [existingSessionId, existingSession, resetSession])
 
-  // Invalidate every server view a session/set mutation can touch. `withSets`
-  // adds exercise recents (only set-touching writes change the workout_sets rows
-  // that feed the recents ranking).
   // The mounted detail query for the active session is the exception: its data
   // is only a one-time seed (local state owns editing), so a refetch would be a
-  // wasted full-session GET per write. It is still marked stale (refetchType
-  // none) so a later visit, e.g. from History, refetches.
+  // wasted full-session GET per write. The helper still marks it stale
+  // (refetchType none) so a later visit, e.g. from History, refetches.
   const invalidateSessionViews = useCallback(
-    ({ withSets }: { withSets: boolean }) => {
-      const activeDetailKey = existingSessionId
-        ? queryKeys.workoutSessions.editorDetail(existingSessionId)
-        : null
-      void queryClient.invalidateQueries({
-        queryKey: queryKeys.workoutSessions.all,
-        predicate: (query) =>
-          !activeDetailKey || JSON.stringify(query.queryKey) !== JSON.stringify(activeDetailKey),
-      })
-      if (activeDetailKey) {
-        void queryClient.invalidateQueries({ queryKey: activeDetailKey, refetchType: 'none' })
-      }
-      void queryClient.invalidateQueries({ queryKey: queryKeys.calendar.all })
-      if (withSets) {
-        void queryClient.invalidateQueries({ queryKey: queryKeys.exercises.recent() })
-      }
-    },
+    ({ withSets }: { withSets: boolean }) =>
+      invalidateWorkoutSessionData(queryClient, {
+        setsChanged: withSets,
+        keepEditorDetailId: existingSessionId,
+      }),
     [existingSessionId, queryClient],
   )
 
