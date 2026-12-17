@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { isVideoWorkout } from '@/features/video-workout/model'
 import { invalidateWorkoutSessionData } from '@/lib/api/invalidate-workout-session-data'
 import type {
   ExerciseWithParsedFields,
@@ -246,9 +247,12 @@ export function useWorkoutSession({
 
   // Active-session bootstrap → query (ADR-0007, Phase 4). Query owns the server
   // read; the effect below seeds the local in-flight editing state from it.
+  // Also enabled for a requested id whose scaffold has not arrived yet, so a
+  // deep-linked Video Workout can resolve before the route seeds the session.
+  const detailSessionId = existingSessionId ?? requestedSessionId
   const detailQuery = useQuery({
-    ...workoutSessionDetailOptions(existingSessionId ?? ''),
-    enabled: Boolean(existingSessionId),
+    ...workoutSessionDetailOptions(detailSessionId ?? ''),
+    enabled: Boolean(detailSessionId),
   })
 
   // Seed local editing state from the bootstrap query once its data arrives for
@@ -304,7 +308,7 @@ export function useWorkoutSession({
 
   const detailStatus = ((): WorkoutDetailStatus => {
     if (session && session.id === createdHereSessionId) return 'local'
-    if (!existingSessionId) return requestedSessionId ? 'loading' : 'new'
+    if (!detailSessionId) return 'new'
     if (detailQuery.data) return 'ready'
     return detailQuery.isError ? 'error' : 'loading'
   })()
@@ -549,7 +553,8 @@ export function useWorkoutSession({
   const deleteSessionMutation = useMutation({
     mutationFn: (id: string) => deleteWorkoutSession(id),
     onSuccess: () => {
-      invalidateSessionViews({ withSets: true })
+      // A Video Workout has no sets, so exercise recents are unaffected.
+      invalidateSessionViews({ withSets: !(detailQuery.data && isVideoWorkout(detailQuery.data)) })
     },
   })
 
@@ -875,7 +880,7 @@ export function useWorkoutSession({
     isSessionStarted: Boolean(session),
     isSessionReady,
     detailStatus,
-    detail: existingSessionId ? detailQuery.data : undefined,
+    detail: detailSessionId ? detailQuery.data : undefined,
     retryDetail,
     loading,
     isSavingSet: saveSetMutation.isPending || updateSetMutation.isPending,
