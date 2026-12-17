@@ -337,7 +337,7 @@ export function useWorkoutSession({
   const invalidateSessionViews = useCallback(
     ({ withSets }: { withSets: boolean }) => {
       const activeDetailKey = existingSessionId
-        ? queryKeys.workoutSessions.detail(existingSessionId)
+        ? queryKeys.workoutSessions.editorDetail(existingSessionId)
         : null
       void queryClient.invalidateQueries({
         queryKey: queryKeys.workoutSessions.all,

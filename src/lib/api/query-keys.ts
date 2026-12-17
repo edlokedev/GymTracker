@@ -47,7 +47,11 @@ export const queryKeys = {
     all: ['workout-sessions'] as const,
     list: (filters: WorkoutSessionListFilters = {}) =>
       ['workout-sessions', 'list', filters] as const,
-    detail: (sessionId: string) => ['workout-sessions', 'detail', sessionId] as const,
+    /** Editor bootstrap (WorkoutWithDetails). Distinct shape from `historyDetail`. */
+    editorDetail: (sessionId: string) => ['workout-sessions', 'editor-detail', sessionId] as const,
+    /** History modal (SelectedWorkout | null, fetched by date), so the date is part of the key. */
+    historyDetail: (sessionId: string, date: string) =>
+      ['workout-sessions', 'history-detail', sessionId, date] as const,
   },
 
   workoutSets: {

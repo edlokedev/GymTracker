@@ -1,5 +1,5 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { queryKeys } from '@/lib/api/query-keys'
 import type { WorkoutSession } from '@/lib/types/database'
 import { parseCalendarDate } from '@/lib/utils/calendar'
@@ -98,6 +98,14 @@ export function useWorkoutHistory({
     setSelectedDate(null)
     setIsModalOpen(false)
   }, [])
+
+  // A successful date edit moves the session in the refreshed list; close the
+  // open detail instead of showing it under its old date.
+  useEffect(() => {
+    if (!selectedSession) return
+    const current = sessions.find((session) => session.id === selectedSession.id)
+    if (current && current.date !== selectedSession.date) clearSelectedWorkout()
+  }, [sessions, selectedSession, clearSelectedWorkout])
 
   const openWorkoutDetails = useCallback(
     (session: WorkoutSession) => {

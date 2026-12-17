@@ -974,7 +974,7 @@ describe('useWorkoutSession', () => {
     // Other views still go stale: the list, and the detail entry for later visits.
     expect(queryClient.getQueryState(listKey)?.isInvalidated).toBe(true)
     expect(
-      queryClient.getQueryState(queryKeys.workoutSessions.detail('session-1'))?.isInvalidated,
+      queryClient.getQueryState(queryKeys.workoutSessions.editorDetail('session-1'))?.isInvalidated,
     ).toBe(true)
   })
 

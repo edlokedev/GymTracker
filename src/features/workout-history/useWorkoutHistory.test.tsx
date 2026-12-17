@@ -389,4 +389,50 @@ describe('useWorkoutHistory', () => {
     })
     expect(result.current.sessions.map((s) => s.id)).toEqual(['gym-a-1'])
   })
+  it('closes the open detail when a refreshed list shows the session moved to another date', async () => {
+    let date = '2026-05-10'
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = new URL(String(input), 'http://localhost')
+        if (url.pathname === '/api/workout-details') {
+          return Response.json({
+            success: true,
+            data: [
+              {
+                id: 'session-1',
+                userId: 'user-1',
+                date,
+                sets: [],
+                totalVolume: 0,
+                exerciseCount: 0,
+              },
+            ],
+          })
+        }
+        return Response.json({
+          success: true,
+          data: { data: [makeSession({ date })], total: 1, page: 1, limit: 5, hasMore: false },
+        })
+      }),
+    )
+    const { wrapper } = createQueryWrapper()
+    const { result } = renderHook(() => useWorkoutHistory({ userId: 'user-1', mode: 'recent' }), {
+      wrapper,
+    })
+    await waitFor(() => expect(result.current.sessions).toHaveLength(1))
+    act(() => {
+      result.current.actions.openWorkoutDetails(result.current.sessions[0])
+    })
+    await waitFor(() => expect(result.current.selectedWorkout).not.toBeNull())
+
+    date = '2026-05-12'
+    await act(async () => {
+      await result.current.actions.refresh()
+    })
+
+    await waitFor(() => expect(result.current.isModalOpen).toBe(false))
+    expect(result.current.selectedWorkout).toBeNull()
+    expect(result.current.selectedDate).toBeNull()
+  })
 })

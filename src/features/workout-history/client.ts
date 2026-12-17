@@ -49,7 +49,7 @@ export function workoutHistoryListOptions({
 
 /**
  * Query options for a single session's detail (ADR-0007, Phase 2), keyed
- * `['workout-sessions','detail',sessionId]`.
+ * `['workout-sessions','history-detail',sessionId,date]`.
  *
  * The detail endpoint returns every session on `session.date`; this selects the
  * one whose id matches. If the requested id is absent it returns `null` — the
@@ -59,7 +59,7 @@ export function workoutHistoryListOptions({
  */
 export function workoutDetailOptions(session: WorkoutSession) {
   return queryOptions({
-    queryKey: queryKeys.workoutSessions.detail(session.id),
+    queryKey: queryKeys.workoutSessions.historyDetail(session.id, session.date),
     queryFn: async (): Promise<SelectedWorkout | null> => {
       const params = buildSearchParams({ date: session.date })
       const response = await fetch(`/api/workout-details?${params.toString()}`)
