@@ -1,9 +1,14 @@
+import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { InlineError } from '@/components/ui/InlineError'
 import { WorkoutDetailModal } from '@/features/calendar/components/WorkoutDetailModal'
-import { fetchLocationNames } from '@/features/workout-session/client'
+import {
+  VideoWorkoutForm,
+  type VideoWorkoutFormMode,
+} from '@/features/video-workout/components/VideoWorkoutForm'
+import { locationNamesOptions } from '@/features/workout-session/client'
 import { WorkoutSessionCard } from '@/features/workout-session/components/WorkoutSessionCard'
 import type { useWorkoutHistory } from '../useWorkoutHistory'
 
@@ -43,12 +48,18 @@ export function WorkoutHistoryList({
     actions,
   } = history
 
-  const [availableLocations, setAvailableLocations] = useState<string[]>([])
-  useEffect(() => {
-    fetchLocationNames()
-      .then(setAvailableLocations)
-      .catch(() => {})
-  }, [])
+  // Shared Query data: a location first entered on a Video Workout reaches this
+  // mounted list through the shared invalidation, no manual refetch.
+  const { data: availableLocations = [] } = useQuery(locationNamesOptions())
+
+  // Video Workouts edit/duplicate through VideoWorkoutForm, hosted here. The
+  // detail modal is already closed when it opens (no stacked dialogs).
+  const [videoForm, setVideoForm] = useState<{
+    mode: VideoWorkoutFormMode
+    sessionId: string
+  } | null>(null)
+  const editVideo = (sessionId: string) => setVideoForm({ mode: 'edit', sessionId })
+  const duplicateVideo = (sessionId: string) => setVideoForm({ mode: 'duplicate', sessionId })
 
   return (
     <>
@@ -110,6 +121,8 @@ export function WorkoutHistoryList({
               onDuplicate={actions.duplicateSession}
               onDelete={actions.requestDelete}
               onClick={actions.openWorkoutDetails}
+              onEditVideoWorkout={editVideo}
+              onDuplicateVideoWorkout={duplicateVideo}
             />
           ))}
         </div>
@@ -142,14 +155,24 @@ export function WorkoutHistoryList({
         onWorkoutDeleted={actions.removeDeletedSession}
         onDuplicateWorkout={(workoutId) => void actions.duplicateSession(workoutId)}
         onDeleteWorkout={actions.deleteSession}
-        onLocationUpdated={(workoutId, locationName) => {
-          actions.updateSessionLocation(workoutId, locationName)
-          // Refresh location filter chips if a new location was added
-          fetchLocationNames()
-            .then(setAvailableLocations)
-            .catch(() => {})
-        }}
+        onLocationUpdated={actions.updateSessionLocation}
+        onEditVideoWorkout={editVideo}
+        onDuplicateVideoWorkout={duplicateVideo}
       />
+
+      {videoForm && (
+        <VideoWorkoutForm
+          open
+          mode={videoForm.mode}
+          sessionId={videoForm.sessionId}
+          onClose={() => setVideoForm(null)}
+          onSaved={({ date, previousDate }) => {
+            // A date edit moves the session in the list; close its stale detail
+            // explicitly instead of relying on the list effect.
+            if (previousDate && previousDate !== date) actions.clearSelectedWorkout()
+          }}
+        />
+      )}
 
       <ConfirmDialog
         isOpen={Boolean(deleteCandidate)}

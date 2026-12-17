@@ -82,6 +82,21 @@
     box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.4);
   }
 
+  /* Any clickable day (workout, or empty past/today that logs a video workout):
+     the base .rcg-cell sets cursor: default and outline: none. */
+  .rcg-cell-clickable {
+    cursor: pointer;
+  }
+
+  .rcg-cell-clickable:hover {
+    border-color: var(--color-brand);
+    background: var(--color-surface-elevated);
+  }
+
+  .rcg-cell-clickable:focus-visible {
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.4);
+  }
+
   /* Today highlight */
   .rcg-cell-today {
     background: linear-gradient(135deg, rgba(59, 130, 246, 0.12) 0%, rgba(99, 102, 241, 0.1) 100%);

@@ -66,4 +66,59 @@ describe('WorkoutSessionCard', () => {
     expect(onDuplicate).toHaveBeenCalledWith('session-1')
     expect(onClick).not.toHaveBeenCalled()
   })
+
+  describe('Video Workout', () => {
+    const video: WorkoutSession = {
+      ...session,
+      id: 'video-1',
+      name: 'Yoga flow',
+      video_url: 'https://example.com/watch?v=1',
+      end_time: '2026-05-26T10:30:00.000Z',
+    }
+
+    const renderVideo = (props: Partial<React.ComponentProps<typeof WorkoutSessionCard>> = {}) => {
+      const handlers = {
+        onClick: vi.fn(),
+        onDuplicate: vi.fn(),
+        onDelete: vi.fn(),
+        onEditVideoWorkout: vi.fn(),
+        onDuplicateVideoWorkout: vi.fn(),
+      }
+      render(<WorkoutSessionCard session={video} isDuplicating={false} {...handlers} {...props} />)
+      return handlers
+    }
+
+    it('shows marker, name, duration and a safe Open video link', () => {
+      renderVideo()
+      expect(screen.getByText('Yoga flow')).toBeInTheDocument()
+      expect(screen.getByTestId('video-marker')).toBeInTheDocument()
+      expect(screen.getByText('30 min')).toBeInTheDocument()
+      const link = screen.getByRole('link', { name: 'Open video' })
+      expect(link).toHaveAttribute('href', 'https://example.com/watch?v=1')
+      expect(link).toHaveAttribute('target', '_blank')
+      expect(link).toHaveAttribute('rel', 'noopener noreferrer')
+    })
+
+    it('renders an unsafe stored link as plain text without an anchor', () => {
+      renderVideo({ session: { ...video, video_url: 'javascript:alert(1)' } })
+      expect(screen.queryByRole('link', { name: 'Open video' })).not.toBeInTheDocument()
+      expect(screen.getByText('javascript:alert(1)')).toBeInTheDocument()
+    })
+
+    it('does not open the detail modal when Open video is clicked', () => {
+      const { onClick } = renderVideo()
+      fireEvent.click(screen.getByRole('link', { name: 'Open video' }))
+      expect(onClick).not.toHaveBeenCalled()
+    })
+
+    it('routes Edit and Duplicate to the Video Workout callbacks', () => {
+      const h = renderVideo()
+      fireEvent.click(screen.getByRole('button', { name: 'Edit Yoga flow' }))
+      expect(h.onEditVideoWorkout).toHaveBeenCalledWith('video-1')
+      fireEvent.click(screen.getByLabelText('Duplicate Yoga flow'))
+      expect(h.onDuplicateVideoWorkout).toHaveBeenCalledWith('video-1')
+      expect(h.onDuplicate).not.toHaveBeenCalled()
+      expect(h.onClick).not.toHaveBeenCalled()
+    })
+  })
 })

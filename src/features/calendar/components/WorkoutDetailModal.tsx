@@ -1,10 +1,12 @@
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
-import { type MouseEvent, useEffect, useState } from 'react'
+import { type MouseEvent, useEffect, useRef, useState } from 'react'
 import { DuplicateIcon, EditIcon } from '@/components/ui/ActionIcons'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { InlineError } from '@/components/ui/InlineError'
 import { ScrollArea } from '@/components/ui/ScrollArea'
 import { TrashButton } from '@/components/ui/TrashButton'
+import { isVideoWorkout } from '@/features/video-workout/model'
 import { updateWorkoutSessionLocation } from '@/features/workout-detail/client'
 import {
   formatWorkoutDetailDate,
@@ -18,7 +20,15 @@ import {
   type WorkoutDetailWorkout,
 } from '@/features/workout-detail/model'
 import { useWorkoutDetailActions } from '@/features/workout-detail/useWorkoutDetailActions'
-import { fetchLocationNames } from '@/features/workout-session/client'
+import { OpenVideoLink, VideoMarker } from '@/features/workout-detail/VideoMarker'
+import { locationNamesOptions } from '@/features/workout-session/client'
+import { invalidateWorkoutSessionData } from '@/lib/api/invalidate-workout-session-data'
+
+export interface DaySessionChip {
+  id: string
+  name?: string
+  videoUrl?: string
+}
 
 interface WorkoutDetailModalProps {
   isOpen: boolean
@@ -30,6 +40,14 @@ interface WorkoutDetailModalProps {
   onDuplicateWorkout?: (workoutId: string) => void | Promise<void>
   onDeleteWorkout?: (workoutId: string) => void | Promise<void>
   onLocationUpdated?: (workoutId: string, locationName: string | null) => void
+  /** Video Workouts open VideoWorkoutForm (the parent hosts it) instead of the set editor. */
+  onEditVideoWorkout?: (workoutId: string) => void
+  onDuplicateVideoWorkout?: (workoutId: string) => void
+  /** Calendar mode only: log a Video Workout on the selected day. */
+  onLogVideoWorkout?: () => void
+  /** Every session on the day; a switcher renders when there is more than one. */
+  sessions?: DaySessionChip[]
+  onSelectSession?: (sessionId: string) => void
 }
 
 export function WorkoutDetailModal({
@@ -42,36 +60,49 @@ export function WorkoutDetailModal({
   onDuplicateWorkout,
   onDeleteWorkout,
   onLocationUpdated,
+  onEditVideoWorkout,
+  onDuplicateVideoWorkout,
+  onLogVideoWorkout,
+  sessions,
+  onSelectSession,
 }: WorkoutDetailModalProps) {
+  const queryClient = useQueryClient()
   const [locationInput, setLocationInput] = useState(workout?.locationName ?? '')
-  const [locationNames, setLocationNames] = useState<string[]>([])
+  const { data: locationNames = [] } = useQuery({ ...locationNamesOptions(), enabled: isOpen })
 
+  // Reset on the session id, not only the saved location: two sessions with the
+  // same saved location must not share a stale input.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: workout id is the reset trigger
   useEffect(() => {
     setLocationInput(workout?.locationName ?? '')
-  }, [workout?.locationName])
+  }, [workout?.id, workout?.locationName])
 
-  useEffect(() => {
-    if (!isOpen) return
-    fetchLocationNames()
-      .then(setLocationNames)
-      .catch(() => {})
-  }, [isOpen])
+  const selectedIdRef = useRef(workout?.id)
+  selectedIdRef.current = workout?.id
 
   const handleLocationBlur = async () => {
     if (!workout) return
+    // Capture the session at blur: the save may resolve after a chip switch.
+    const capturedId = workout.id
+    const previousLocation = workout.locationName ?? ''
     const trimmed = locationInput.trim()
     const value = trimmed === '' ? null : trimmed
+    // Nothing changed (e.g. focus then blur): no PATCH, no cache churn.
+    if (value === (workout.locationName ?? null)) return
     try {
-      await updateWorkoutSessionLocation(workout.id, value)
-      onLocationUpdated?.(workout.id, value)
+      await updateWorkoutSessionLocation(capturedId, value)
+      invalidateWorkoutSessionData(queryClient, { setsChanged: false })
+      onLocationUpdated?.(capturedId, value)
     } catch {
-      // non-fatal — revert local state to last known good
-      setLocationInput(workout.locationName ?? '')
+      // non-fatal — revert local state to last known good, unless the user has
+      // moved to another session whose input must not be touched
+      if (selectedIdRef.current === capturedId) setLocationInput(previousLocation)
     }
   }
 
   const detail = useWorkoutDetailActions({
     isOpen,
+    workoutId: workout?.id,
     onClose,
     onWorkoutDeleted,
     onDuplicateWorkout,
@@ -97,19 +128,34 @@ export function WorkoutDetailModal({
     event.stopPropagation()
   }
 
+  const isVideo = workout ? isVideoWorkout(workout) : false
+
+  // For a Video Workout the parent hosts VideoWorkoutForm: close this modal
+  // first so the two dialogs never stack and only one Escape listener exists.
+  const handleEditVideo = () => {
+    if (!workout || !onEditVideoWorkout) return
+    onClose()
+    onEditVideoWorkout(workout.id)
+  }
+
   const handleDuplicate = async () => {
     if (!workout) return
+    if (isVideo) {
+      if (!onDuplicateVideoWorkout) return
+      onClose()
+      onDuplicateVideoWorkout(workout.id)
+      return
+    }
     await detail.actions.duplicateWorkout(workout.id)
   }
 
   const handleDelete = async () => {
     if (!workout) return
-    detail.actions.requestDelete()
+    detail.actions.requestDelete(workout.id)
   }
 
   const confirmDelete = async () => {
-    if (!workout) return
-    await detail.actions.confirmDelete(workout.id)
+    await detail.actions.confirmDelete()
   }
 
   const workoutLabel = getWorkoutDetailLabel(workout)
@@ -210,6 +256,27 @@ export function WorkoutDetailModal({
             </div>
           ) : (
             <div className="space-y-6">
+              {sessions && sessions.length > 1 && (
+                <fieldset className="m-0 flex min-w-0 flex-wrap gap-2 border-0 p-0">
+                  <legend className="sr-only">Sessions on this day</legend>
+                  {sessions.map((chip) => (
+                    <button
+                      key={chip.id}
+                      type="button"
+                      aria-pressed={chip.id === workout.id}
+                      onClick={() => onSelectSession?.(chip.id)}
+                      className={`inline-flex min-h-11 max-w-full items-center gap-1.5 rounded-full border px-4 py-2 text-sm font-medium transition-colors ${
+                        chip.id === workout.id
+                          ? 'border-blue-600 bg-blue-600 text-white'
+                          : 'border-gray-300 text-gray-700 hover:bg-gray-50 dark:border-gray-600 dark:text-gray-300 dark:hover:bg-gray-700'
+                      }`}
+                    >
+                      {isVideoWorkout(chip) && <VideoMarker />}
+                      <span className="truncate">{chip.name || 'Workout'}</span>
+                    </button>
+                  ))}
+                </fieldset>
+              )}
               <div className="rounded-xl p-4 bg-gradient-to-br from-blue-50 via-indigo-50 to-purple-50 dark:from-blue-950/30 dark:via-indigo-950/30 dark:to-purple-950/30 border border-blue-100/70 dark:border-indigo-900/40 shadow-sm">
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                   <div>
@@ -228,23 +295,34 @@ export function WorkoutDetailModal({
                       {formatWorkoutDuration(workout.duration)}
                     </p>
                   </div>
-                  <div>
-                    <p className="text-xs font-medium text-gray-600 dark:text-gray-400 uppercase tracking-wide">
-                      Total Sets
-                    </p>
-                    <p className="text-sm font-semibold text-gray-900 dark:text-white mt-1">
-                      {workout.sets.length}
-                    </p>
-                  </div>
-                  <div>
-                    <p className="text-xs font-medium text-gray-600 dark:text-gray-400 uppercase tracking-wide">
-                      Total Volume
-                    </p>
-                    <p className="text-sm font-semibold text-gray-900 dark:text-white mt-1">
-                      {Math.round(getWorkoutTotalVolume(workout))} kg
-                    </p>
-                  </div>
+                  {!isVideo && (
+                    <>
+                      <div>
+                        <p className="text-xs font-medium text-gray-600 dark:text-gray-400 uppercase tracking-wide">
+                          Total Sets
+                        </p>
+                        <p className="text-sm font-semibold text-gray-900 dark:text-white mt-1">
+                          {workout.sets.length}
+                        </p>
+                      </div>
+                      <div>
+                        <p className="text-xs font-medium text-gray-600 dark:text-gray-400 uppercase tracking-wide">
+                          Total Volume
+                        </p>
+                        <p className="text-sm font-semibold text-gray-900 dark:text-white mt-1">
+                          {Math.round(getWorkoutTotalVolume(workout))} kg
+                        </p>
+                      </div>
+                    </>
+                  )}
                 </div>
+
+                {isVideo && workout.videoUrl && (
+                  <div className="mt-4 flex items-center gap-2 border-t border-blue-200/60 pt-4 dark:border-indigo-800/60">
+                    <VideoMarker className="h-4 w-4" />
+                    <OpenVideoLink videoUrl={workout.videoUrl} />
+                  </div>
+                )}
 
                 <div className="mt-4 pt-4 border-t border-blue-200/60 dark:border-indigo-800/60">
                   <label
@@ -283,75 +361,80 @@ export function WorkoutDetailModal({
                 )}
               </div>
 
-              <div>
-                <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">
-                  Exercises
-                </h3>
+              {!isVideo && (
+                <div>
+                  <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">
+                    Exercises
+                  </h3>
 
-                {exerciseGroups.map((group) => {
-                  const metricColumns = getWorkoutSetMetricColumns(group.sets)
+                  {exerciseGroups.map((group) => {
+                    const metricColumns = getWorkoutSetMetricColumns(group.sets)
 
-                  return (
-                    <div key={group.exerciseId} className="mb-6 last:mb-0">
-                      <h4 className="font-medium text-gray-900 dark:text-white mb-3">
-                        {group.exerciseName}
-                      </h4>
+                    return (
+                      <div key={group.exerciseId} className="mb-6 last:mb-0">
+                        <h4 className="font-medium text-gray-900 dark:text-white mb-3">
+                          {group.exerciseName}
+                        </h4>
 
-                      <div className="bg-white/90 dark:bg-gray-900/80 rounded-xl border border-gray-200/70 dark:border-gray-700/60 overflow-hidden shadow-sm backdrop-blur supports-[backdrop-filter]:bg-white/60">
-                        <table className="w-full">
-                          <thead className="bg-gradient-to-r from-blue-600/10 via-indigo-600/10 to-purple-600/10 dark:from-blue-600/20 dark:via-indigo-600/20 dark:to-purple-600/20">
-                            <tr>
-                              <th className="px-4 py-2 text-left text-xs font-medium text-gray-600 dark:text-gray-400 uppercase tracking-wide">
-                                Set
-                              </th>
-                              {metricColumns.map((column) => (
-                                <th
-                                  key={column.key}
-                                  className="px-4 py-2 text-left text-xs font-medium text-gray-600 dark:text-gray-400 uppercase tracking-wide"
-                                >
-                                  {column.label}
+                        <div className="bg-white/90 dark:bg-gray-900/80 rounded-xl border border-gray-200/70 dark:border-gray-700/60 overflow-hidden shadow-sm backdrop-blur supports-[backdrop-filter]:bg-white/60">
+                          <table className="w-full">
+                            <thead className="bg-gradient-to-r from-blue-600/10 via-indigo-600/10 to-purple-600/10 dark:from-blue-600/20 dark:via-indigo-600/20 dark:to-purple-600/20">
+                              <tr>
+                                <th className="px-4 py-2 text-left text-xs font-medium text-gray-600 dark:text-gray-400 uppercase tracking-wide">
+                                  Set
                                 </th>
-                              ))}
-                            </tr>
-                          </thead>
-                          <tbody className="divide-y divide-gray-200/70 dark:divide-gray-700/60">
-                            {group.sets.map((set, index) => (
-                              <tr key={set.id}>
-                                <td className="px-4 py-2 text-sm text-gray-900 dark:text-white">
-                                  {index + 1}
-                                </td>
                                 {metricColumns.map((column) => (
-                                  <td
+                                  <th
                                     key={column.key}
-                                    className="px-4 py-2 text-sm text-gray-900 dark:text-white"
+                                    className="px-4 py-2 text-left text-xs font-medium text-gray-600 dark:text-gray-400 uppercase tracking-wide"
                                   >
-                                    {getWorkoutSetMetricValue(set, column.key)}
-                                  </td>
+                                    {column.label}
+                                  </th>
                                 ))}
                               </tr>
-                            ))}
-                          </tbody>
-                        </table>
-                      </div>
-
-                      {group.sets.find((set) => set.notes) && (
-                        <div className="mt-2 p-3 bg-gradient-to-r from-blue-50 via-indigo-50 to-purple-50 dark:from-blue-950/30 dark:via-indigo-950/30 dark:to-purple-950/30 rounded-lg border border-blue-100/60 dark:border-indigo-900/40">
-                          <p className="text-xs font-medium text-blue-800 dark:text-blue-400 mb-1">
-                            Notes:
-                          </p>
-                          {group.sets
-                            .filter((set) => set.notes)
-                            .map((set) => (
-                              <p key={set.id} className="text-sm text-blue-700 dark:text-blue-300">
-                                Set {group.sets.indexOf(set) + 1}: {set.notes}
-                              </p>
-                            ))}
+                            </thead>
+                            <tbody className="divide-y divide-gray-200/70 dark:divide-gray-700/60">
+                              {group.sets.map((set, index) => (
+                                <tr key={set.id}>
+                                  <td className="px-4 py-2 text-sm text-gray-900 dark:text-white">
+                                    {index + 1}
+                                  </td>
+                                  {metricColumns.map((column) => (
+                                    <td
+                                      key={column.key}
+                                      className="px-4 py-2 text-sm text-gray-900 dark:text-white"
+                                    >
+                                      {getWorkoutSetMetricValue(set, column.key)}
+                                    </td>
+                                  ))}
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
                         </div>
-                      )}
-                    </div>
-                  )
-                })}
-              </div>
+
+                        {group.sets.find((set) => set.notes) && (
+                          <div className="mt-2 p-3 bg-gradient-to-r from-blue-50 via-indigo-50 to-purple-50 dark:from-blue-950/30 dark:via-indigo-950/30 dark:to-purple-950/30 rounded-lg border border-blue-100/60 dark:border-indigo-900/40">
+                            <p className="text-xs font-medium text-blue-800 dark:text-blue-400 mb-1">
+                              Notes:
+                            </p>
+                            {group.sets
+                              .filter((set) => set.notes)
+                              .map((set) => (
+                                <p
+                                  key={set.id}
+                                  className="text-sm text-blue-700 dark:text-blue-300"
+                                >
+                                  Set {group.sets.indexOf(set) + 1}: {set.notes}
+                                </p>
+                              ))}
+                          </div>
+                        )}
+                      </div>
+                    )
+                  })}
+                </div>
+              )}
             </div>
           )}
         </ScrollArea>
@@ -360,45 +443,75 @@ export function WorkoutDetailModal({
           <InlineError message={detail.duplicateError} />
 
           {workout && (
-            <div className="flex w-full items-center justify-end gap-3">
-              <Link
-                to="/workout"
-                search={{ sessionId: workout.id }}
-                onClick={(event) => {
-                  if (detail.isDeleting) {
-                    event.preventDefault()
+            <div className="flex w-full flex-wrap items-center justify-end gap-3">
+              {onLogVideoWorkout && (
+                <button
+                  type="button"
+                  onClick={onLogVideoWorkout}
+                  disabled={detail.isDeleting}
+                  className="mr-auto inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-purple-300 bg-purple-50 px-3 text-sm font-semibold text-purple-700 transition-colors hover:bg-purple-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-purple-800 dark:bg-purple-950/30 dark:text-purple-300"
+                >
+                  <VideoMarker className="h-4 w-4" />
+                  Log video workout
+                </button>
+              )}
+              {isVideo && onEditVideoWorkout ? (
+                <button
+                  type="button"
+                  onClick={handleEditVideo}
+                  disabled={detail.isDeleting}
+                  aria-label={`Edit ${workoutLabel}`}
+                  title={`Edit ${workoutLabel}`}
+                  className="inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-lg border border-blue-200 bg-blue-50 text-blue-700 transition-colors hover:bg-blue-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-blue-800 dark:bg-blue-950/40 dark:text-blue-300 dark:hover:bg-blue-900/40"
+                >
+                  <EditIcon className="h-5 w-5" />
+                </button>
+              ) : (
+                <Link
+                  to="/workout"
+                  search={{ sessionId: workout.id }}
+                  onClick={(event) => {
+                    if (detail.isDeleting) {
+                      event.preventDefault()
+                    }
+                  }}
+                  aria-disabled={detail.isDeleting}
+                  aria-label={`Edit ${workoutLabel}`}
+                  title={`Edit ${workoutLabel}`}
+                  className="inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-lg border border-blue-200 bg-blue-50 text-blue-700 transition-colors hover:bg-blue-100 aria-disabled:cursor-not-allowed aria-disabled:opacity-50 dark:border-blue-800 dark:bg-blue-950/40 dark:text-blue-300 dark:hover:bg-blue-900/40"
+                >
+                  <EditIcon className="h-5 w-5" />
+                  <span className="sr-only">Edit {workoutLabel}</span>
+                </Link>
+              )}
+              {(!isVideo || onDuplicateVideoWorkout) && (
+                <button
+                  type="button"
+                  onClick={handleDuplicate}
+                  disabled={detail.isDuplicating || detail.isDeleting}
+                  aria-busy={detail.isDuplicating}
+                  aria-label={
+                    detail.isDuplicating
+                      ? `Duplicating ${workoutLabel}`
+                      : `Duplicate ${workoutLabel}`
                   }
-                }}
-                aria-disabled={detail.isDeleting}
-                aria-label={`Edit ${workoutLabel}`}
-                title={`Edit ${workoutLabel}`}
-                className="inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-lg border border-blue-200 bg-blue-50 text-blue-700 transition-colors hover:bg-blue-100 aria-disabled:cursor-not-allowed aria-disabled:opacity-50 dark:border-blue-800 dark:bg-blue-950/40 dark:text-blue-300 dark:hover:bg-blue-900/40"
-              >
-                <EditIcon className="h-5 w-5" />
-                <span className="sr-only">Edit {workoutLabel}</span>
-              </Link>
-              <button
-                type="button"
-                onClick={handleDuplicate}
-                disabled={detail.isDuplicating || detail.isDeleting}
-                aria-busy={detail.isDuplicating}
-                aria-label={
-                  detail.isDuplicating ? `Duplicating ${workoutLabel}` : `Duplicate ${workoutLabel}`
-                }
-                title={
-                  detail.isDuplicating ? `Duplicating ${workoutLabel}` : `Duplicate ${workoutLabel}`
-                }
-                className="inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-lg border border-purple-200 bg-purple-50 text-purple-700 transition-colors hover:bg-purple-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-purple-800 dark:bg-purple-950/40 dark:text-purple-300 dark:hover:bg-purple-900/40"
-              >
-                <DuplicateIcon
-                  className={detail.isDuplicating ? 'h-5 w-5 animate-pulse' : 'h-5 w-5'}
-                />
-                <span className="sr-only">
-                  {detail.isDuplicating
-                    ? `Duplicating ${workoutLabel}`
-                    : `Duplicate ${workoutLabel}`}
-                </span>
-              </button>
+                  title={
+                    detail.isDuplicating
+                      ? `Duplicating ${workoutLabel}`
+                      : `Duplicate ${workoutLabel}`
+                  }
+                  className="inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-lg border border-purple-200 bg-purple-50 text-purple-700 transition-colors hover:bg-purple-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-purple-800 dark:bg-purple-950/40 dark:text-purple-300 dark:hover:bg-purple-900/40"
+                >
+                  <DuplicateIcon
+                    className={detail.isDuplicating ? 'h-5 w-5 animate-pulse' : 'h-5 w-5'}
+                  />
+                  <span className="sr-only">
+                    {detail.isDuplicating
+                      ? `Duplicating ${workoutLabel}`
+                      : `Duplicate ${workoutLabel}`}
+                  </span>
+                </button>
+              )}
               <TrashButton
                 onClick={handleDelete}
                 disabled={detail.isDeleting || detail.isDuplicating}
@@ -413,7 +526,11 @@ export function WorkoutDetailModal({
         <ConfirmDialog
           isOpen={detail.isDeleteDialogOpen}
           title="Delete Workout"
-          description={`Delete "${workoutLabel}"? This will permanently remove the workout and all of its sets.`}
+          description={
+            isVideo
+              ? `Delete "${workoutLabel}"? This will permanently remove the workout.`
+              : `Delete "${workoutLabel}"? This will permanently remove the workout and all of its sets.`
+          }
           confirmLabel={detail.isDeleting ? 'Deleting...' : 'Delete Workout'}
           isConfirming={detail.isDeleting}
           onConfirm={confirmDelete}
