@@ -1,5 +1,6 @@
 import { act, renderHook, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { queryKeys } from '@/lib/api/query-keys'
 import type { WorkoutSession } from '@/lib/types/database'
 import { createQueryWrapper } from '../../../test/queryWrapper'
 import { useWorkoutHistory } from './useWorkoutHistory'
@@ -434,5 +435,133 @@ describe('useWorkoutHistory', () => {
     await waitFor(() => expect(result.current.isModalOpen).toBe(false))
     expect(result.current.selectedWorkout).toBeNull()
     expect(result.current.selectedDate).toBeNull()
+  })
+
+  describe('video workout support', () => {
+    const detail = (id: string) => ({
+      id,
+      userId: 'user-1',
+      date: '2026-05-10',
+      sets: [],
+      totalVolume: 0,
+      exerciseCount: 0,
+    })
+
+    it('keeps an open detail when a refresh or filter drops the session from the list', async () => {
+      // Negative test for the date-move effect: absence from the list (e.g. a
+      // location filter) must NOT clear the selection; only a changed date does.
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async (input: RequestInfo | URL) => {
+          const url = new URL(String(input), 'http://localhost')
+          if (url.pathname === '/api/workout-details') {
+            return Response.json({ success: true, data: [detail('session-1')] })
+          }
+          const filtered = url.searchParams.get('location_name')
+          return Response.json({
+            success: true,
+            data: {
+              data: filtered ? [] : [makeSession()],
+              total: filtered ? 0 : 1,
+              page: 1,
+              limit: 5,
+              hasMore: false,
+            },
+          })
+        }),
+      )
+      const { wrapper } = createQueryWrapper()
+      const { result } = renderHook(
+        () => useWorkoutHistory({ userId: 'user-1', mode: 'history' }),
+        {
+          wrapper,
+        },
+      )
+      await waitFor(() => expect(result.current.sessions).toHaveLength(1))
+      act(() => result.current.actions.openWorkoutDetails(result.current.sessions[0]))
+      await waitFor(() => expect(result.current.selectedWorkout?.id).toBe('session-1'))
+
+      act(() => result.current.actions.filterByLocation('Elsewhere'))
+      await waitFor(() => expect(result.current.sessions).toHaveLength(0))
+
+      expect(result.current.isModalOpen).toBe(true)
+      expect(result.current.selectedWorkout?.id).toBe('session-1')
+    })
+
+    it('clearSelectedWorkout closes the detail explicitly', async () => {
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async (input: RequestInfo | URL) => {
+          const url = new URL(String(input), 'http://localhost')
+          if (url.pathname === '/api/workout-details') {
+            return Response.json({ success: true, data: [detail('session-1')] })
+          }
+          return Response.json({
+            success: true,
+            data: { data: [makeSession()], total: 1, page: 1, limit: 5, hasMore: false },
+          })
+        }),
+      )
+      const { wrapper } = createQueryWrapper()
+      const { result } = renderHook(
+        () => useWorkoutHistory({ userId: 'user-1', mode: 'history' }),
+        {
+          wrapper,
+        },
+      )
+      await waitFor(() => expect(result.current.sessions).toHaveLength(1))
+      act(() => result.current.actions.openWorkoutDetails(result.current.sessions[0]))
+      await waitFor(() => expect(result.current.selectedWorkout?.id).toBe('session-1'))
+
+      act(() => result.current.actions.clearSelectedWorkout())
+      expect(result.current.isModalOpen).toBe(false)
+      expect(result.current.selectedWorkout).toBeNull()
+    })
+
+    it('delete and duplicate go through the shared invalidation (locations, links, recents)', async () => {
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+          const url = new URL(String(input), 'http://localhost')
+          if (init?.method === 'POST') {
+            return Response.json({ success: true, data: makeSession({ id: 'dup' }) })
+          }
+          if (init?.method === 'DELETE') {
+            return Response.json({ success: true, data: { id: 'session-1' } })
+          }
+          if (url.pathname === '/api/workout-sessions') {
+            return Response.json({
+              success: true,
+              data: { data: [makeSession()], total: 1, page: 1, limit: 5, hasMore: false },
+            })
+          }
+          throw new Error(`Unexpected ${url}`)
+        }),
+      )
+      const { wrapper, queryClient } = createQueryWrapper()
+      const spy = vi.spyOn(queryClient, 'invalidateQueries')
+      const { result } = renderHook(
+        () => useWorkoutHistory({ userId: 'user-1', mode: 'history' }),
+        {
+          wrapper,
+        },
+      )
+      await waitFor(() => expect(result.current.sessions).toHaveLength(1))
+      const keys = () => spy.mock.calls.map(([f]) => JSON.stringify(f?.queryKey))
+
+      await act(async () => {
+        await result.current.actions.duplicateSession('session-1')
+      })
+      expect(keys()).toContain(JSON.stringify(queryKeys.locations.all))
+      expect(keys()).toContain(JSON.stringify(queryKeys.videoWorkouts.all))
+      expect(keys()).toContain(JSON.stringify(queryKeys.exercises.recent()))
+
+      spy.mockClear()
+      await act(async () => {
+        await result.current.actions.deleteSession('session-1')
+      })
+      expect(keys()).toContain(JSON.stringify(queryKeys.locations.all))
+      expect(keys()).toContain(JSON.stringify(queryKeys.exercises.recent()))
+    })
   })
 })
