@@ -26,6 +26,8 @@ const workoutDetailSet = z.object({
 const workoutSessionWithSets = z.object({
   id: z.string(),
   userId: z.string(),
+  name: z.string().optional(),
+  videoUrl: z.string().optional(),
   date: z.string(),
   duration: z.number().optional(),
   notes: z.string().optional(),

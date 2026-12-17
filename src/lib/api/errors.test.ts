@@ -52,6 +52,27 @@ describe('classifyPostgresError', () => {
     expect(e?.message).toBe('Invalid request')
   })
 
+  it('maps GYM05 to a 409-class ConflictError with the Video Workout message', () => {
+    const e = classifyPostgresError({ code: 'GYM05', message: 'video workouts cannot have sets' })
+    expect(e).toBeInstanceOf(ConflictError)
+    expect(e?.message).toBe("Video Workouts can't have sets")
+  })
+
+  it('maps GYM06 to a ConflictError with the kind-switch message', () => {
+    const e = classifyPostgresError({ code: 'GYM06', message: 'x' })
+    expect(e).toBeInstanceOf(ConflictError)
+    expect(e?.message).toBe("A workout can't switch between a Video Workout and a regular workout")
+  })
+
+  it.each(['22007', '22008'])('maps datetime error %s to a generic BadRequestError', (code) => {
+    const e = classifyPostgresError({
+      code,
+      message: 'invalid input syntax for type timestamp: "x"',
+    })
+    expect(e).toBeInstanceOf(BadRequestError)
+    expect(e?.message).toBe('Invalid request')
+  })
+
   it('maps 23505 to a generic ConflictError', () => {
     const e = classifyPostgresError({ code: '23505', message: 'duplicate key "uq_secret_idx"' })
     expect(e).toBeInstanceOf(ConflictError)

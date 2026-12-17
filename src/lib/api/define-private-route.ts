@@ -49,6 +49,17 @@ export interface AuthResolution {
 
 export type AuthResolver = (request: Request) => Promise<AuthResolution>
 
+// A Postgres error's message and details can carry the failing row (links,
+// notes). Log only its class name and SQLSTATE.
+function safeErrorSummary(err: unknown): { name?: string; code?: string } {
+  if (!err || typeof err !== 'object') return {}
+  const { name, code } = err as { name?: unknown; code?: unknown }
+  return {
+    name: typeof name === 'string' ? name : undefined,
+    code: typeof code === 'string' ? code : undefined,
+  }
+}
+
 // Pure factory: returns the wrapped function TanStack's file router invokes.
 // Auth-resolver and label are injectable so tests can run without touching
 // the Supabase SSR module. Pass extraHeaders to add route-specific response
@@ -85,7 +96,7 @@ export function makePrivateMethod(
       return successResponse(data, responseHeaders)
     } catch (err) {
       const { status, message } = statusForError(err)
-      if (status >= 500) console.error(`${errorLogLabel} error:`, err)
+      if (status >= 500) console.error(`${errorLogLabel} error:`, safeErrorSummary(err))
       return errorResponse(status, message, mergeHeaders(responseHeaders))
     }
   }
