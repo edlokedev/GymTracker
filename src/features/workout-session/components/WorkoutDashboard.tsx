@@ -1,6 +1,7 @@
 import { Link, useNavigate } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 import { useMemo } from 'react'
+import { LogVideoWorkoutEntry } from '@/features/video-workout/components/LogVideoWorkoutEntry'
 import { WorkoutHistoryList } from '@/features/workout-history'
 import { getTimeSinceLastWorkout } from '@/features/workout-history/model'
 import { useWorkoutHistory } from '@/features/workout-history/useWorkoutHistory'
@@ -249,6 +250,8 @@ function WorkoutDashboardOverviewContent({
           Exercises
         </Link>
       </div>
+
+      <LogVideoWorkoutEntry className="mt-2 sm:mt-3" />
 
       <div className="mt-2 grid grid-cols-4 gap-1.5 sm:mt-3 sm:gap-2">
         <DashboardStat
