@@ -1,21 +1,32 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { InlineError } from '@/components/ui/InlineError'
 import { StatusBadge } from '@/components/ui/StatusBadge'
 import { TrashButton } from '@/components/ui/TrashButton'
 import ExerciseSelector from '@/features/exercise-library/components/ExerciseSelector'
+import { LogVideoWorkoutEntry } from '@/features/video-workout/components/LogVideoWorkoutEntry'
+import { VideoWorkoutCard } from '@/features/video-workout/components/VideoWorkoutCard'
+import { VideoWorkoutForm } from '@/features/video-workout/components/VideoWorkoutForm'
+import { isVideoWorkout } from '@/features/video-workout/model'
 import { createWorkoutTemplateFromSession } from '@/features/workout-templates/client'
 import type { ExerciseWithParsedFields, WorkoutSession } from '@/lib/types/database'
 import { getTrackingType } from '@/lib/utils/exercise-tracking'
 import { formatExerciseName } from '@/lib/utils/text'
-import { fetchLocationNames } from '../client'
+import { locationNamesOptions } from '../client'
 import { getNextActiveExerciseId } from '../model'
 import { useWorkoutSession } from '../useWorkoutSession'
 import ExerciseCard, { type ExerciseCardActions } from './ExerciseCard'
 
 interface WorkoutSessionManagerProps {
   existingSession?: WorkoutSession
+  // The id the route asked for; a requested-but-unseeded id reads as loading, never new.
+  requestedSessionId?: string
   initialTemplateId?: string
+  // Leaving a Video Workout view (save, delete, back): the page navigates to history.
+  onLeaveToHistory?: () => void
+  // Lets the page hide its heading while the read-only Video Workout card shows.
+  onVideoWorkoutViewChange?: (isVideoWorkoutView: boolean) => void
   onSessionSave?: (session: WorkoutSession) => void
   onSessionComplete?: (session: WorkoutSession) => void
   onSessionDelete?: (sessionId: string) => void | Promise<void>
@@ -24,7 +35,10 @@ interface WorkoutSessionManagerProps {
 
 export default function WorkoutSessionManager({
   existingSession,
+  requestedSessionId,
   initialTemplateId,
+  onLeaveToHistory,
+  onVideoWorkoutViewChange,
   onSessionSave,
   onSessionComplete,
   onSessionDelete,
@@ -32,6 +46,7 @@ export default function WorkoutSessionManager({
 }: WorkoutSessionManagerProps) {
   const workout = useWorkoutSession({
     existingSession,
+    requestedSessionId,
     initialTemplateId,
     onSessionSave,
     onSessionComplete,
@@ -49,6 +64,9 @@ export default function WorkoutSessionManager({
     activeExercise,
     isSessionStarted,
     isSessionReady,
+    detailStatus,
+    detail,
+    retryDetail,
     isSavingSet,
     loading,
     saveStatus,
@@ -64,18 +82,8 @@ export default function WorkoutSessionManager({
     actions,
   } = workout
 
-  const [locationNames, setLocationNames] = useState<string[]>([])
-  const loadLocationNames = useCallback(async () => {
-    try {
-      const names = await fetchLocationNames()
-      setLocationNames(names)
-    } catch {
-      // non-critical — autocomplete just won't pre-populate
-    }
-  }, [])
-  useEffect(() => {
-    void loadLocationNames()
-  }, [loadLocationNames])
+  // Non-critical: autocomplete just stays empty if the query fails.
+  const { data: locationNames = [] } = useQuery(locationNamesOptions())
 
   // `action` resolves true on success (dialog closes) or false on failure
   // (dialog stays open and shows commandError, so the error is never hidden
@@ -101,6 +109,16 @@ export default function WorkoutSessionManager({
   // single shared picker instance programmatically.
   const [changingExerciseId, setChangingExerciseId] = useState<string | null>(null)
   const [pickerOpenSignal, setPickerOpenSignal] = useState(0)
+  const [videoEditOpen, setVideoEditOpen] = useState(false)
+  // A resolved Video Workout always wins, whatever else is true.
+  const videoWorkout = detail && isVideoWorkout(detail) ? detail : null
+  const isVideoWorkoutView = videoWorkout !== null
+  useEffect(() => {
+    onVideoWorkoutViewChange?.(isVideoWorkoutView)
+  }, [isVideoWorkoutView, onVideoWorkoutViewChange])
+  // Hide lifecycle, delete and add-exercise while an opened session loads: acting
+  // on the scaffold would overwrite the stored workout (issue #0025 family).
+  const isLoadingDetail = detailStatus === 'loading'
   const [showWorkoutDetails, setShowWorkoutDetails] = useState(false)
   const [templateSaveStatus, setTemplateSaveStatus] = useState<
     'idle' | 'saving' | 'saved' | 'error'
@@ -376,6 +394,108 @@ export default function WorkoutSessionManager({
     }
   }
 
+  const confirmDialog = (
+    <ConfirmDialog
+      isOpen={confirmModal.isOpen}
+      title={confirmModal.title}
+      description={confirmModal.description}
+      confirmLabel={
+        confirmStatus === 'pending' ? confirmModal.pendingLabel : confirmModal.confirmLabel
+      }
+      cancelLabel="Cancel"
+      variant={confirmModal.variant}
+      isConfirming={confirmStatus === 'pending'}
+      onConfirm={runConfirmAction}
+      onCancel={() => {
+        setChangingExerciseId(null)
+        closeConfirm()
+      }}
+    >
+      {confirmStatus === 'error' && <InlineError message={commandError} />}
+    </ConfirmDialog>
+  )
+
+  const promptDeleteVideoWorkout = () => {
+    if (!videoWorkout) return
+    openConfirm({
+      title: 'Delete Video Workout',
+      description: `Are you sure you want to delete "${videoWorkout.name?.trim() || 'this video workout'}"? This cannot be undone.`,
+      confirmLabel: 'Delete Workout',
+      pendingLabel: 'Deleting…',
+      action: async () => {
+        const didDelete = await actions.deleteSession()
+        if (didDelete) onLeaveToHistory?.()
+        return didDelete
+      },
+    })
+  }
+
+  if (videoWorkout) {
+    return (
+      <div className={`space-y-4 sm:space-y-6 ${className}`}>
+        <InlineError message={commandError} />
+        <VideoWorkoutCard
+          name={videoWorkout.name}
+          videoUrl={videoWorkout.video_url ?? ''}
+          startTime={videoWorkout.start_time}
+          endTime={videoWorkout.end_time}
+          onEdit={() => setVideoEditOpen(true)}
+          onDelete={promptDeleteVideoWorkout}
+          onBack={() => onLeaveToHistory?.()}
+        />
+        <VideoWorkoutForm
+          open={videoEditOpen}
+          mode="edit"
+          sessionId={videoWorkout.id}
+          onClose={() => setVideoEditOpen(false)}
+          onSaved={() => onLeaveToHistory?.()}
+        />
+        {confirmDialog}
+      </div>
+    )
+  }
+
+  if (detailStatus === 'error') {
+    return (
+      <div className={`space-y-4 sm:space-y-6 ${className}`}>
+        <div className="space-y-3 rounded-xl border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-700 dark:bg-gray-800 sm:p-6">
+          <InlineError message="Couldn't load this workout." />
+          <div className="flex flex-col gap-2 min-[420px]:flex-row">
+            <button
+              type="button"
+              onClick={retryDetail}
+              className="motion-press min-h-11 rounded-lg bg-blue-600 px-4 py-2 font-medium text-sm text-white hover:bg-blue-700"
+            >
+              Retry
+            </button>
+            <button
+              type="button"
+              onClick={() => onLeaveToHistory?.()}
+              className="motion-press min-h-11 rounded-lg border border-gray-300 bg-white px-4 py-2 font-medium text-gray-700 text-sm hover:bg-gray-50 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200"
+            >
+              Back to history
+            </button>
+          </div>
+        </div>
+      </div>
+    )
+  }
+
+  if (isLoadingDetail && !session) {
+    return (
+      <div className={`space-y-4 sm:space-y-6 ${className}`}>
+        <div
+          role="status"
+          aria-label="Loading workout"
+          className="space-y-3 rounded-xl border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-700 dark:bg-gray-800 sm:p-6"
+        >
+          <div className="h-8 w-1/2 animate-pulse rounded bg-gray-200 dark:bg-gray-700" />
+          <div className="h-24 animate-pulse rounded bg-gray-200 dark:bg-gray-700" />
+        </div>
+      </div>
+    )
+  }
+
   return (
     <div
       className={`space-y-4 sm:space-y-6 ${
@@ -412,7 +532,7 @@ export default function WorkoutSessionManager({
             </div>
             <div className="flex items-center gap-2">
               {session?.end_time && <StatusBadge tone="success">Completed</StatusBadge>}
-              {session && (
+              {session && !isLoadingDetail && (
                 <TrashButton
                   label="Delete workout"
                   onClick={promptDeleteSession}
@@ -548,45 +668,59 @@ export default function WorkoutSessionManager({
           )}
         </div>
 
-        <div className="mt-6 flex gap-3">
-          {!isSessionStarted ? (
-            <button
-              onClick={actions.startSession}
-              disabled={loading}
-              className="motion-press rounded-xl bg-gradient-to-r from-blue-600 to-blue-500 px-6 py-3 font-medium text-white shadow-lg transition-all duration-200 hover:from-blue-700 hover:to-blue-600 hover:shadow-xl disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              {loading ? 'Starting...' : 'Start Workout'}
-            </button>
-          ) : !session?.end_time ? (
-            <button
-              onClick={actions.completeSession}
-              disabled={loading || totalSets === 0}
-              className="motion-press rounded-xl bg-gradient-to-r from-green-600 to-green-500 px-6 py-3 font-medium text-white shadow-lg transition-all duration-200 hover:from-green-700 hover:to-green-600 hover:shadow-xl disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              {loading ? 'Completing...' : 'Complete Workout'}
-            </button>
-          ) : totalSets > 0 ? (
-            <div className="flex flex-col gap-2">
+        {isLoadingDetail && (
+          <div
+            role="status"
+            aria-label="Loading workout"
+            className="mt-4 h-10 animate-pulse rounded bg-gray-200 dark:bg-gray-700"
+          />
+        )}
+
+        {!isLoadingDetail && (
+          <div className="mt-6 flex gap-3">
+            {!isSessionStarted ? (
               <button
-                type="button"
-                onClick={saveCompletedWorkoutAsTemplate}
-                disabled={templateSaveStatus === 'saving' || templateSaveStatus === 'saved'}
-                className="motion-press rounded-xl border border-blue-300 bg-blue-50 px-6 py-3 font-medium text-blue-700 shadow-sm transition-colors hover:bg-blue-100 disabled:cursor-not-allowed disabled:opacity-60 dark:border-blue-700 dark:bg-blue-950/30 dark:text-blue-300 dark:hover:bg-blue-900/50"
+                onClick={actions.startSession}
+                disabled={loading}
+                className="motion-press rounded-xl bg-gradient-to-r from-blue-600 to-blue-500 px-6 py-3 font-medium text-white shadow-lg transition-all duration-200 hover:from-blue-700 hover:to-blue-600 hover:shadow-xl disabled:cursor-not-allowed disabled:opacity-50"
               >
-                {templateSaveStatus === 'saving'
-                  ? 'Saving...'
-                  : templateSaveStatus === 'saved'
-                    ? 'Workout Saved'
-                    : 'Save as Workout'}
+                {loading ? 'Starting...' : 'Start Workout'}
               </button>
-              {templateSaveStatus === 'saved' && (
-                <p className="text-green-700 text-sm dark:text-green-300" role="status">
-                  Saved to Workouts.
-                </p>
-              )}
-            </div>
-          ) : null}
-        </div>
+            ) : !session?.end_time ? (
+              <button
+                onClick={actions.completeSession}
+                disabled={loading || totalSets === 0}
+                className="motion-press rounded-xl bg-gradient-to-r from-green-600 to-green-500 px-6 py-3 font-medium text-white shadow-lg transition-all duration-200 hover:from-green-700 hover:to-green-600 hover:shadow-xl disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {loading ? 'Completing...' : 'Complete Workout'}
+              </button>
+            ) : totalSets > 0 ? (
+              <div className="flex flex-col gap-2">
+                <button
+                  type="button"
+                  onClick={saveCompletedWorkoutAsTemplate}
+                  disabled={templateSaveStatus === 'saving' || templateSaveStatus === 'saved'}
+                  className="motion-press rounded-xl border border-blue-300 bg-blue-50 px-6 py-3 font-medium text-blue-700 shadow-sm transition-colors hover:bg-blue-100 disabled:cursor-not-allowed disabled:opacity-60 dark:border-blue-700 dark:bg-blue-950/30 dark:text-blue-300 dark:hover:bg-blue-900/50"
+                >
+                  {templateSaveStatus === 'saving'
+                    ? 'Saving...'
+                    : templateSaveStatus === 'saved'
+                      ? 'Workout Saved'
+                      : 'Save as Workout'}
+                </button>
+                {templateSaveStatus === 'saved' && (
+                  <p className="text-green-700 text-sm dark:text-green-300" role="status">
+                    Saved to Workouts.
+                  </p>
+                )}
+              </div>
+            ) : null}
+          </div>
+        )}
+
+        {detailStatus === 'new' && !isSessionStarted && !initialTemplateId && (
+          <LogVideoWorkoutEntry className="mt-3" onSaved={() => onLeaveToHistory?.()} />
+        )}
       </div>
 
       {exercises.length > 0 && (
@@ -622,7 +756,7 @@ export default function WorkoutSessionManager({
         </div>
       )}
 
-      {isSessionStarted && (
+      {isSessionStarted && !isLoadingDetail && (
         <div
           id="workout-add-exercise"
           className="motion-enter rounded-xl border border-gray-200 bg-white p-4 shadow-sm transition-shadow hover:shadow-md dark:border-gray-700 dark:bg-gray-800 sm:p-6"
@@ -651,7 +785,7 @@ export default function WorkoutSessionManager({
         </div>
       )}
 
-      {isSessionStarted && exercises.length === 0 && (
+      {isSessionStarted && !isLoadingDetail && exercises.length === 0 && (
         <div className="motion-enter rounded-xl border border-gray-200 bg-white p-8 text-center shadow-sm dark:border-gray-700 dark:bg-gray-800 sm:p-12">
           <svg
             className="mx-auto mb-4 h-16 w-16 text-gray-400 dark:text-gray-500"
@@ -675,26 +809,9 @@ export default function WorkoutSessionManager({
         </div>
       )}
 
-      <ConfirmDialog
-        isOpen={confirmModal.isOpen}
-        title={confirmModal.title}
-        description={confirmModal.description}
-        confirmLabel={
-          confirmStatus === 'pending' ? confirmModal.pendingLabel : confirmModal.confirmLabel
-        }
-        cancelLabel="Cancel"
-        variant={confirmModal.variant}
-        isConfirming={confirmStatus === 'pending'}
-        onConfirm={runConfirmAction}
-        onCancel={() => {
-          setChangingExerciseId(null)
-          closeConfirm()
-        }}
-      >
-        {confirmStatus === 'error' && <InlineError message={commandError} />}
-      </ConfirmDialog>
+      {confirmDialog}
 
-      {isSessionStarted && !session?.end_time && (
+      {isSessionStarted && !isLoadingDetail && !session?.end_time && (
         <MobileWorkoutActionBar
           activeExerciseName={activeExerciseName}
           totalSets={totalSets}

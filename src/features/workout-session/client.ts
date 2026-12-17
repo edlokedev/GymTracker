@@ -182,6 +182,14 @@ export async function fetchLocationNames(): Promise<string[]> {
   })
 }
 
+/** Workout Location names for autocomplete, keyed `['workout-locations']`. */
+export function locationNamesOptions() {
+  return queryOptions({
+    queryKey: queryKeys.locations.list(),
+    queryFn: fetchLocationNames,
+  })
+}
+
 export async function loadWorkoutSetHistory(
   exerciseId: string,
   limit = 1,

@@ -1,11 +1,16 @@
 import { describe, expect, it } from 'vitest'
 import {
+  buildVideoTimes,
   deriveVideoTimes,
+  formatDatetimeLocal,
+  initialFinishedAt,
   isVideoWorkout,
+  minutesBetween,
   normalizeVideoLink,
   normalizeVideoName,
   parseOffsetTimestamp,
   safeVideoHref,
+  validateVideoForm,
 } from './model'
 
 describe('normalizeVideoLink', () => {
@@ -169,5 +174,92 @@ describe('deriveVideoTimes', () => {
   it('rejects naive or malformed timestamps', () => {
     expect(deriveVideoTimes('2026-12-17T10:00:00', '2026-12-17T10:30:00Z', now).ok).toBe(false)
     expect(deriveVideoTimes('2026-12-17T10:00:00Z', undefined, now).ok).toBe(false)
+  })
+})
+
+describe('form helpers', () => {
+  const now = new Date(2026, 11, 17, 14, 7, 33) // local 2026-12-17 14:07:33
+
+  it('formats a local datetime-local value without seconds', () => {
+    expect(formatDatetimeLocal(now)).toBe('2026-12-17T14:07')
+  })
+
+  it('defaults finished-at to now for today and when no date is given', () => {
+    expect(initialFinishedAt(undefined, now)).toBe('2026-12-17T14:07')
+    expect(initialFinishedAt('2026-12-17', now)).toBe('2026-12-17T14:07')
+  })
+
+  it('defaults a past date to 18:00 that day', () => {
+    expect(initialFinishedAt('2026-12-15', now)).toBe('2026-12-15T18:00')
+  })
+
+  it('clamps a future date to now', () => {
+    expect(initialFinishedAt('2026-12-20', now)).toBe('2026-12-17T14:07')
+  })
+
+  it('builds offset-qualified start/end from finished-at minus minutes', () => {
+    const { start_time, end_time } = buildVideoTimes('2026-12-17T00:10', 30)
+    const parsedStart = parseOffsetTimestamp(start_time)
+    const parsedEnd = parseOffsetTimestamp(end_time)
+    expect(parsedEnd?.localDate).toBe('2026-12-17')
+    // 00:10 local minus 30 minutes starts the previous local day, in the string's own offset.
+    expect(parsedStart?.localDate).toBe('2026-12-16')
+    expect((parsedEnd?.ms ?? 0) - (parsedStart?.ms ?? 0)).toBe(30 * 60_000)
+    expect(new Date(end_time).getTime()).toBe(new Date(2026, 11, 17, 0, 10).getTime())
+  })
+
+  it('measures whole minutes between two stored timestamps', () => {
+    expect(minutesBetween('2026-12-17T10:00:00+00:00', '2026-12-17T10:30:20Z')).toBe(30)
+  })
+
+  describe('validateVideoForm', () => {
+    const ok = {
+      name: ' Yoga ',
+      link: 'https://youtu.be/abc',
+      minutes: '30',
+      finishedAt: '2026-12-17T14:00',
+    }
+
+    it('accepts a valid form and returns normalized values', () => {
+      expect(validateVideoForm(ok, now)).toEqual({
+        ok: true,
+        value: {
+          name: 'Yoga',
+          link: 'https://youtu.be/abc',
+          minutes: 30,
+          finishedAt: '2026-12-17T14:00',
+        },
+      })
+    })
+
+    it('reports each invalid field', () => {
+      const r = validateVideoForm(
+        { name: ' ', link: 'javascript:alert(1)', minutes: '0', finishedAt: '' },
+        now,
+      )
+      expect(r).toEqual({
+        ok: false,
+        errors: {
+          name: expect.any(String),
+          link: expect.any(String),
+          minutes: expect.any(String),
+          finishedAt: expect.any(String),
+        },
+      })
+    })
+
+    it('rejects 601 minutes and fractional minutes', () => {
+      expect(validateVideoForm({ ...ok, minutes: '601' }, now).ok).toBe(false)
+      expect(validateVideoForm({ ...ok, minutes: '12.5' }, now).ok).toBe(false)
+      expect(validateVideoForm({ ...ok, minutes: '600' }, now).ok).toBe(true)
+    })
+
+    it('rejects a finished-at in the future', () => {
+      expect(validateVideoForm({ ...ok, finishedAt: '2026-12-17T14:30' }, now).ok).toBe(false)
+    })
+
+    it('rejects a name over 100 characters', () => {
+      expect(validateVideoForm({ ...ok, name: 'x'.repeat(101) }, now).ok).toBe(false)
+    })
   })
 })

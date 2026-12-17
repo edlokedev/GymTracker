@@ -65,4 +65,10 @@ describe('queryKeys factories', () => {
     expect(queryKeys.workoutTemplates.list()).toEqual(['workout-templates', 'list'])
     expect(queryKeys.locations.list()).toEqual(['workout-locations'])
   })
+
+  it('scopes video-workout suggestions to the user', () => {
+    expect(queryKeys.videoWorkouts.links('u1')).toEqual(['video-workouts', 'links', 'u1'])
+    expect(queryKeys.videoWorkouts.links('u2')).not.toEqual(queryKeys.videoWorkouts.links('u1'))
+    expect(queryKeys.videoWorkouts.links('u1')[0]).toBe(queryKeys.videoWorkouts.all[0])
+  })
 })
