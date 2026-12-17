@@ -29,6 +29,8 @@ export function createInitialCalendarState(baseDate = new Date()): CalendarState
     dateRange,
     workoutData: [],
     selectedWorkout: null,
+    daySessions: [],
+    selectedSessionId: null,
     isLoading: false,
     error: null,
     isModalOpen: false,

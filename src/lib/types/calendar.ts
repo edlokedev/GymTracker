@@ -98,6 +98,9 @@ export interface CalendarState {
   // Data States
   workoutData: WorkoutCalendarData[]
   selectedWorkout: WorkoutSessionWithSets | null
+  /** Every session on the selected day (the switcher shows when > 1). */
+  daySessions: WorkoutSessionWithSets[]
+  selectedSessionId: string | null
   isLoading: boolean
   error: string | null
 
