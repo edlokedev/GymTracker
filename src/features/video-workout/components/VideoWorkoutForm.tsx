@@ -104,7 +104,7 @@ function VideoWorkoutFormDialog({
   const { user } = useAuth()
   const userId = user?.id
   const queryClient = useQueryClient()
-  const ids = { title: useId(), locations: useId(), errors: useId() }
+  const ids = { title: useId(), locations: useId() }
   const seeding = mode !== 'create'
 
   // Edit/duplicate seed from the editor detail. refetchOnMount 'always' + the

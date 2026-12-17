@@ -61,7 +61,10 @@ const ordinaryDetail = () => ({
   exercises: [],
 })
 
-type Handler = (url: string, init?: RequestInit) => Response | Promise<Response> | undefined
+type Handler = (
+  url: string,
+  init?: RequestInit,
+) => Response | undefined | Promise<Response | undefined>
 function stubFetch(handler: Handler) {
   const mock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input)
@@ -297,7 +300,7 @@ describe('WorkoutSessionManager', () => {
         }
         if (isDetail(url)) return ok({ ...created, exercises: [] })
       })
-      const { rerender, wrapper } = renderManager(<WorkoutSessionManager initialTemplateId="t1" />)
+      const { rerender } = renderManager(<WorkoutSessionManager initialTemplateId="t1" />)
       await screen.findByRole('heading', { name: 'Bench Press' })
 
       // The route writes the id to the URL and passes a scaffold.
@@ -313,7 +316,6 @@ describe('WorkoutSessionManager', () => {
       )
       expect(screen.getByRole('heading', { name: 'Bench Press' })).toBeTruthy()
       expect(screen.getByRole('heading', { name: 'Add Exercise' })).toBeTruthy()
-      void wrapper
     })
   })
 
