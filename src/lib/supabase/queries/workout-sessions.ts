@@ -11,7 +11,7 @@
 //   * list:        PaginatedResult<WorkoutSession>.
 // `id` is generated server-side by `gen_random_uuid()`; never pass it on insert.
 
-import { assertPostgresOk } from '../../api/errors'
+import { assertPostgresOk, conflict } from '../../api/errors'
 import type {
   PaginatedResult,
   WorkoutSession,
@@ -33,6 +33,7 @@ type SessionRow = {
   end_time: string | null
   notes: string | null
   location_name: string | null
+  video_url: string | null
   created_at: string
   updated_at: string
 }
@@ -67,6 +68,7 @@ function mapSession(row: SessionRow): WorkoutSession {
     end_time: row.end_time ?? undefined,
     notes: row.notes ?? undefined,
     location_name: row.location_name ?? undefined,
+    video_url: row.video_url ?? null,
     created_at: new Date(row.created_at),
     updated_at: new Date(row.updated_at),
   }
@@ -79,7 +81,7 @@ function normalizeLocationName(value: string | null | undefined): string | null 
 }
 
 const SESSION_COLUMNS =
-  'id, user_id, name, date, start_time, end_time, notes, location_name, created_at, updated_at'
+  'id, user_id, name, date, start_time, end_time, notes, location_name, video_url, created_at, updated_at'
 const SET_COLUMNS =
   'id, workout_id, exercise_id, set_number, weight, reps, rest_time, notes, duration_seconds, distance_km, incline, speed_kmh, created_at, updated_at'
 
@@ -151,6 +153,7 @@ export const workoutSessionQueries = {
       start_time: data.start_time ?? nowIso,
       end_time: data.end_time ?? null,
       location_name: normalizeLocationName(data.location_name),
+      video_url: data.video_url ?? null,
     }
 
     const { data: row, error } = await queryClient(supabase)
@@ -176,6 +179,7 @@ export const workoutSessionQueries = {
     if (data.notes !== undefined) patch.notes = data.notes
     if (data.start_time !== undefined) patch.start_time = data.start_time
     if (data.end_time !== undefined) patch.end_time = data.end_time
+    if (data.video_url !== undefined) patch.video_url = data.video_url
     if (data.location_name !== undefined) {
       // null clears the field; non-null values are trimmed (blank → null)
       patch.location_name =
@@ -232,6 +236,8 @@ export const workoutSessionQueries = {
 
     assertPostgresOk(sourceError)
     if (!source) return null
+    // A Video Workout has no sets to copy; the UI re-logs it through the form.
+    if ((source as SessionRow).video_url) conflict("Video Workouts can't be duplicated")
 
     const { data: sourceSets, error: sourceSetsError } = await queryClient(supabase)
       .from('workout_sets')
