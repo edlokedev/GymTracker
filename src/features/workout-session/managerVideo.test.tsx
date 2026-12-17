@@ -376,6 +376,52 @@ describe('WorkoutSessionManager', () => {
     })
   })
 
+  describe('deleting on /workout', () => {
+    const confirmDelete = async () => {
+      fireEvent.click(await screen.findByLabelText('Delete workout'))
+      const dialog = await screen.findByRole('dialog')
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Delete Workout' }))
+    }
+
+    it('returns to the new-workout editor after deleting a session opened by id', async () => {
+      const fetchMock = stubFetch((url, init) => {
+        if (init?.method === 'DELETE') return ok({ id: 'o1' })
+        if (isDetail(url)) return ok(ordinaryDetail())
+      })
+      const client = newClient()
+      renderManager(
+        <WorkoutSessionManager existingSession={scaffold('o1')} requestedSessionId="o1" />,
+        client,
+      )
+      await confirmDelete()
+      await screen.findByRole('button', { name: 'Start Workout' })
+      expect(screen.queryByRole('status', { name: /loading workout/i })).toBeNull()
+      // No refetch of the deleted id, and an ordinary session's cached detail stays
+      // (only a Video Workout's is removed).
+      const calls = fetchMock.mock.calls.map(([u, init]) => `${init?.method ?? 'GET'} ${u}`)
+      const afterDelete = calls.slice(calls.findIndex((c) => c.startsWith('DELETE')) + 1)
+      expect(afterDelete.some((c) => c.includes('includeDetails=true'))).toBe(false)
+      expect(client.getQueryData(queryKeys.workoutSessions.editorDetail('o1'))).toBeDefined()
+    })
+
+    it('returns to the new-workout editor after deleting a session created here', async () => {
+      const created = { ...scaffold('made'), name: 'Mine' }
+      stubFetch((url, init) => {
+        if (init?.method === 'DELETE') return ok({ id: 'made' })
+        if (init?.method === 'POST') return ok(created)
+        if (isDetail(url)) return ok({ ...created, exercises: [] })
+      })
+      const { rerender } = renderManager(<WorkoutSessionManager />)
+      fireEvent.click(await screen.findByRole('button', { name: 'Start Workout' }))
+      await screen.findByText('Active Workout')
+      // The route writes the id to the URL and passes the scaffold back.
+      rerender(<WorkoutSessionManager existingSession={created} requestedSessionId="made" />)
+      await confirmDelete()
+      await screen.findByRole('button', { name: 'Start Workout' })
+      expect(screen.queryByRole('status', { name: /loading workout/i })).toBeNull()
+    })
+  })
+
   describe('log video workout entry', () => {
     it('is offered in the new-session state and opens the create form', async () => {
       stubFetch(() => undefined)
