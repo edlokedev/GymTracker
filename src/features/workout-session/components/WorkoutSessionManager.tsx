@@ -5,7 +5,6 @@ import { InlineError } from '@/components/ui/InlineError'
 import { StatusBadge } from '@/components/ui/StatusBadge'
 import { TrashButton } from '@/components/ui/TrashButton'
 import ExerciseSelector from '@/features/exercise-library/components/ExerciseSelector'
-import { LogVideoWorkoutEntry } from '@/features/video-workout/components/LogVideoWorkoutEntry'
 import { VideoWorkoutCard } from '@/features/video-workout/components/VideoWorkoutCard'
 import { VideoWorkoutForm } from '@/features/video-workout/components/VideoWorkoutForm'
 import { isVideoWorkout } from '@/features/video-workout/model'
@@ -14,9 +13,11 @@ import type { ExerciseWithParsedFields, WorkoutSession } from '@/lib/types/datab
 import { getTrackingType } from '@/lib/utils/exercise-tracking'
 import { formatExerciseName } from '@/lib/utils/text'
 import { locationNamesOptions } from '../client'
+import { type LogWorkoutKind, readLogWorkoutKind, writeLogWorkoutKind } from '../log-workout-kind'
 import { getNextActiveExerciseId } from '../model'
 import { useWorkoutSession } from '../useWorkoutSession'
 import ExerciseCard, { type ExerciseCardActions } from './ExerciseCard'
+import { LogWorkoutKindSwitch } from './LogWorkoutKindSwitch'
 
 interface WorkoutSessionManagerProps {
   existingSession?: WorkoutSession
@@ -110,6 +111,14 @@ export default function WorkoutSessionManager({
   const [changingExerciseId, setChangingExerciseId] = useState<string | null>(null)
   const [pickerOpenSignal, setPickerOpenSignal] = useState(0)
   const [videoEditOpen, setVideoEditOpen] = useState(false)
+  // Gym | Video switch: only while composing a brand-new session. Opens on the last-used side.
+  const [logKind, setLogKind] = useState<LogWorkoutKind>(readLogWorkoutKind)
+  const chooseLogKind = (kind: LogWorkoutKind) => {
+    setLogKind(kind)
+    writeLogWorkoutKind(kind)
+  }
+  const showKindSwitch = detailStatus === 'new' && !isSessionStarted && !initialTemplateId
+  const isVideoSide = showKindSwitch && logKind === 'video'
   // A resolved Video Workout always wins, whatever else is true.
   const videoWorkout = detail && isVideoWorkout(detail) ? detail : null
   const isVideoWorkoutView = videoWorkout !== null
@@ -547,6 +556,28 @@ export default function WorkoutSessionManager({
         <InlineError message={templateSaveError} className="mb-4" />
 
         <div className="space-y-4">
+          {showKindSwitch && <LogWorkoutKindSwitch value={logKind} onChange={chooseLogKind} />}
+
+          {isVideoSide && (
+            <VideoWorkoutForm
+              open
+              variant="inline"
+              mode="create"
+              initialShared={{
+                name: sessionName,
+                location: sessionLocation,
+                notes: sessionNotes,
+              }}
+              onSharedChange={(shared) => {
+                setSessionName(shared.name)
+                setSessionLocation(shared.location)
+                setSessionNotes(shared.notes)
+              }}
+              onClose={() => {}}
+              onSaved={() => onLeaveToHistory?.()}
+            />
+          )}
+
           {isSessionStarted && (
             <button
               type="button"
@@ -561,13 +592,17 @@ export default function WorkoutSessionManager({
             </button>
           )}
 
-          {(!isSessionStarted || showWorkoutDetails) && (
+          {!isVideoSide && (!isSessionStarted || showWorkoutDetails) && (
             <div className="motion-disclosure-content space-y-4">
               <div>
-                <label className="mb-1 block font-medium text-gray-700 text-sm dark:text-gray-300">
+                <label
+                  htmlFor="workout-name"
+                  className="mb-1 block font-medium text-gray-700 text-sm dark:text-gray-300"
+                >
                   Workout Name
                 </label>
                 <input
+                  id="workout-name"
                   type="text"
                   value={sessionName}
                   onChange={(e) => setSessionName(e.target.value)}
@@ -579,10 +614,14 @@ export default function WorkoutSessionManager({
               </div>
 
               <div>
-                <label className="mb-1 block font-medium text-gray-700 text-sm dark:text-gray-300">
+                <label
+                  htmlFor="workout-notes"
+                  className="mb-1 block font-medium text-gray-700 text-sm dark:text-gray-300"
+                >
                   Notes
                 </label>
                 <textarea
+                  id="workout-notes"
                   value={sessionNotes}
                   onChange={(e) => setSessionNotes(e.target.value)}
                   onBlur={actions.saveSession}
@@ -676,7 +715,7 @@ export default function WorkoutSessionManager({
           />
         )}
 
-        {!isLoadingDetail && (
+        {!isLoadingDetail && !isVideoSide && (
           <div className="mt-6 flex gap-3">
             {!isSessionStarted ? (
               <button
@@ -716,10 +755,6 @@ export default function WorkoutSessionManager({
               </div>
             ) : null}
           </div>
-        )}
-
-        {detailStatus === 'new' && !isSessionStarted && !initialTemplateId && (
-          <LogVideoWorkoutEntry className="mt-3" onSaved={() => onLeaveToHistory?.()} />
         )}
       </div>
 

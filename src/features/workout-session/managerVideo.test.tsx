@@ -423,12 +423,12 @@ describe('WorkoutSessionManager', () => {
   })
 
   describe('log video workout entry', () => {
-    it('is offered in the new-session state and opens the create form', async () => {
+    it('is offered in the new-session state as a Video side that swaps in place', async () => {
       stubFetch(() => undefined)
       renderManager(<WorkoutSessionManager />)
-      fireEvent.click(await screen.findByRole('button', { name: /log video workout/i }))
-      const dialog = await screen.findByRole('dialog')
-      expect(within(dialog).getByRole('heading', { name: /log video workout/i })).toBeTruthy()
+      fireEvent.click(await screen.findByRole('button', { name: 'Video' }))
+      expect(screen.queryByRole('dialog')).toBeNull()
+      expect(screen.getByLabelText(/video link/i)).toBeTruthy()
     })
 
     it('leaves for history after a video workout is logged from /workout', async () => {
@@ -437,14 +437,13 @@ describe('WorkoutSessionManager', () => {
         if (init?.method === 'POST') return ok({ id: 'n1', date: '2026-12-17' })
       })
       renderManager(<WorkoutSessionManager onLeaveToHistory={onLeave} />)
-      fireEvent.click(await screen.findByRole('button', { name: /log video workout/i }))
-      const dialog = await screen.findByRole('dialog')
-      fireEvent.change(within(dialog).getByLabelText(/^name/i), { target: { value: 'Yoga' } })
-      fireEvent.change(within(dialog).getByLabelText(/video link/i), {
+      fireEvent.click(await screen.findByRole('button', { name: 'Video' }))
+      fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Yoga' } })
+      fireEvent.change(screen.getByLabelText(/video link/i), {
         target: { value: 'https://youtu.be/abc' },
       })
-      fireEvent.change(within(dialog).getByLabelText(/minutes/i), { target: { value: '20' } })
-      fireEvent.click(within(dialog).getByRole('button', { name: /^save/i }))
+      fireEvent.change(screen.getByLabelText(/minutes/i), { target: { value: '20' } })
+      fireEvent.click(screen.getByRole('button', { name: /^save/i }))
       await waitFor(() => expect(onLeave).toHaveBeenCalledTimes(1))
     })
 
@@ -452,7 +451,7 @@ describe('WorkoutSessionManager', () => {
       stubFetch(() => new Promise<Response>(() => {}))
       renderManager(<WorkoutSessionManager initialTemplateId="t1" />)
       await screen.findByText(/start workout|starting/i)
-      expect(screen.queryByRole('button', { name: /log video workout/i })).toBeNull()
+      expect(screen.queryByRole('group', { name: 'Workout type' })).toBeNull()
     })
 
     it('is not offered once a session is active', async () => {
@@ -461,7 +460,7 @@ describe('WorkoutSessionManager', () => {
         <WorkoutSessionManager existingSession={scaffold('o1')} requestedSessionId="o1" />,
       )
       await screen.findByRole('heading', { name: 'Add Exercise' })
-      expect(screen.queryByRole('button', { name: /log video workout/i })).toBeNull()
+      expect(screen.queryByRole('group', { name: 'Workout type' })).toBeNull()
     })
   })
 })

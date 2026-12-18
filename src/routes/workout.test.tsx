@@ -187,3 +187,32 @@ describe('WorkoutPage Video Workout deep link', () => {
     expect(screen.queryByText(/Track your exercises/)).not.toBeInTheDocument()
   })
 })
+
+describe('WorkoutPage subtitle', () => {
+  beforeEach(() => {
+    authState.isAuthenticated = true
+    authState.user = { id: 'user-1' }
+    routerState.search = {}
+  })
+
+  afterEach(() => {
+    cleanup()
+    authState.isAuthenticated = false
+    authState.user = null
+  })
+
+  it('invites a gym session or a followed video in the new-session state', () => {
+    render(<WorkoutPage />)
+    expect(screen.getByText('Start a gym session or log a video you followed')).toBeInTheDocument()
+  })
+
+  it('keeps the existing subtitle when editing or starting a template', () => {
+    routerState.search = { sessionId: 's1' }
+    const { unmount } = render(<WorkoutPage />)
+    expect(screen.getByText(/Track your exercises/)).toBeInTheDocument()
+    unmount()
+    routerState.search = { templateId: 't1' }
+    render(<WorkoutPage />)
+    expect(screen.getByText(/Track your exercises/)).toBeInTheDocument()
+  })
+})
