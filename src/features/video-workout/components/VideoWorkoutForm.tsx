@@ -41,6 +41,11 @@ export interface VideoWorkoutFormProps {
   initialShared?: SharedFields
   /** Inline only: reports Name, Location and Notes so the parent can carry them back. */
   onSharedChange?: (shared: SharedFields) => void
+  /** Inline only: link, minutes and finished-at kept by the parent across a kind switch. */
+  initialVideo?: VideoOnlyFields
+  onVideoChange?: (video: VideoOnlyFields) => void
+  /** Inline only: true while the save request is in flight. */
+  onPendingChange?: (pending: boolean) => void
   onClose: () => void
   onSaved: (result: { id: string; date: string; previousDate?: string }) => void
 }
@@ -49,6 +54,12 @@ export interface SharedFields {
   name: string
   location: string
   notes: string
+}
+
+export interface VideoOnlyFields {
+  link: string
+  minutes: string
+  finishedAt: string
 }
 
 interface FieldValues {
@@ -71,12 +82,16 @@ const inputClass =
   'min-h-11 w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-base text-gray-900 placeholder-gray-500 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-60 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:placeholder-gray-400'
 const labelClass = 'mb-1 block font-medium text-gray-700 text-sm dark:text-gray-300'
 
-function blankValues(defaultDate: string | undefined, shared?: SharedFields): FieldValues {
+function blankValues(
+  defaultDate: string | undefined,
+  shared?: SharedFields,
+  video?: VideoOnlyFields,
+): FieldValues {
   return {
     name: shared?.name ?? '',
-    link: '',
-    minutes: '',
-    finishedAt: initialFinishedAt(defaultDate, new Date()),
+    link: video?.link ?? '',
+    minutes: video?.minutes ?? '',
+    finishedAt: video?.finishedAt ?? initialFinishedAt(defaultDate, new Date()),
     location: shared?.location ?? '',
     notes: shared?.notes ?? '',
   }
@@ -103,16 +118,20 @@ export function VideoWorkoutForm(props: VideoWorkoutFormProps) {
   // Mounted only while open, so every open starts from fresh state and (for
   // edit/duplicate) a fresh seed fetch.
   if (!props.open) return null
-  return <VideoWorkoutFormDialog {...props} />
+  return <VideoWorkoutFormBody {...props} />
 }
 
-function VideoWorkoutFormDialog({
+// Renders the dialog or, with variant 'inline', the same fields in place.
+function VideoWorkoutFormBody({
   mode,
   sessionId,
   defaultDate,
   variant = 'dialog',
   initialShared,
   onSharedChange,
+  initialVideo,
+  onVideoChange,
+  onPendingChange,
   onClose,
   onSaved,
 }: VideoWorkoutFormProps) {
@@ -139,10 +158,10 @@ function VideoWorkoutFormDialog({
   const { data: locationNames = [] } = useQuery(locationNamesOptions())
 
   const [baseline, setBaseline] = useState<Baseline | null>(
-    seeding ? null : blankValues(defaultDate, initialShared),
+    seeding ? null : blankValues(defaultDate, initialShared, initialVideo),
   )
   const [values, setValues] = useState<FieldValues>(
-    () => baseline ?? blankValues(defaultDate, initialShared),
+    () => baseline ?? blankValues(defaultDate, initialShared, initialVideo),
   )
   const [seedError, setSeedError] = useState<string | null>(null)
 
@@ -165,6 +184,12 @@ function VideoWorkoutFormDialog({
     if (inline)
       onSharedChange?.({ name: values.name, location: values.location, notes: values.notes })
   }, [inline, values.name, values.location, values.notes])
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: reports only when a video-only field changes.
+  useEffect(() => {
+    if (inline)
+      onVideoChange?.({ link: values.link, minutes: values.minutes, finishedAt: values.finishedAt })
+  }, [inline, values.link, values.minutes, values.finishedAt])
 
   const [fieldErrors, setFieldErrors] = useState<VideoFormErrors>({})
 
@@ -212,6 +237,11 @@ function VideoWorkoutFormDialog({
       if (!inline) onClose()
     },
   })
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: reports only when pending flips.
+  useEffect(() => {
+    if (inline) onPendingChange?.(save.isPending)
+  }, [inline, save.isPending])
 
   useEffect(() => {
     if (inline) return
@@ -364,7 +394,9 @@ function VideoWorkoutFormDialog({
               <FieldError message={fieldErrors.link} />
             </div>
 
-            <div className="grid grid-cols-1 gap-4 min-[420px]:grid-cols-2">
+            <div
+              className={`grid grid-cols-1 gap-4 ${inline ? 'sm:grid-cols-2' : 'min-[420px]:grid-cols-2'}`}
+            >
               <div>
                 <label htmlFor="video-workout-minutes" className={labelClass}>
                   Minutes

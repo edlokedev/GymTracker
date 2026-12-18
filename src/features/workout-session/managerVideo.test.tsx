@@ -82,6 +82,7 @@ const isDetail = (url: string) => url.includes('includeDetails=true')
 
 describe('WorkoutSessionManager', () => {
   afterEach(() => {
+    localStorage.clear()
     cleanup()
     vi.restoreAllMocks()
     vi.unstubAllGlobals()

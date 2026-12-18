@@ -15,6 +15,15 @@ function stubFetch() {
   const mock = vi.fn(async (input: RequestInfo | URL, _init?: RequestInit) => {
     const url = String(input)
     if (url === '/api/workout-locations' || url === '/api/video-links') return ok([])
+    if (url.includes('includeDetails=true'))
+      return ok({
+        id: 'o1',
+        user_id: 'u1',
+        name: 'Push Day',
+        date: '2026-12-17',
+        start_time: '2026-12-17T10:00:00.000Z',
+        exercises: [],
+      })
     if (url === '/api/workout-sessions' || url.startsWith('/api/workout-sessions'))
       return ok({ id: 'new1', date: '2026-12-18' })
     throw new Error(`Unexpected fetch ${url}`)
@@ -100,7 +109,10 @@ describe('WorkoutSessionManager Gym | Video switch', () => {
     const fetchMock = stubFetch()
     const onLeaveToHistory = vi.fn()
     renderManager({ onLeaveToHistory })
-    fireEvent.click(await screen.findByRole('button', { name: 'Video' }))
+    await screen.findByRole('button', { name: 'Start Workout' })
+    fireEvent.change(screen.getByLabelText('Location'), { target: { value: 'Home' } })
+    fireEvent.change(screen.getByLabelText('Notes'), { target: { value: 'felt ok' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Video' }))
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
     expect((await screen.findAllByRole('alert')).length).toBeGreaterThan(0)
     expect(onLeaveToHistory).not.toHaveBeenCalled()
@@ -114,9 +126,79 @@ describe('WorkoutSessionManager Gym | Video switch', () => {
     await waitFor(() => expect(onLeaveToHistory).toHaveBeenCalledTimes(1))
     const post = fetchMock.mock.calls.find(([, init]) => init?.method === 'POST')
     const body = JSON.parse(String(post?.[1]?.body))
-    expect(body).toMatchObject({
+    const { start_time, end_time, ...rest } = body
+    expect(rest).toEqual({
       name: 'Yoga Flow',
       video_url: 'https://www.youtube.com/watch?v=abc',
+      location_name: 'Home',
+      notes: 'felt ok',
     })
+    expect(new Date(end_time).getTime() - new Date(start_time).getTime()).toBe(25 * 60_000)
+    expect(Math.abs(Date.now() - new Date(end_time).getTime())).toBeLessThan(60_000)
+  })
+
+  it('keeps link, minutes and finished-at across a Gym round trip', async () => {
+    renderManager()
+    fireEvent.click(await screen.findByRole('button', { name: 'Video' }))
+    fireEvent.change(screen.getByLabelText('Video link'), {
+      target: { value: 'https://youtu.be/abc' },
+    })
+    fireEvent.change(screen.getByLabelText('Minutes'), { target: { value: '30' } })
+    fireEvent.change(screen.getByLabelText('Finished at'), {
+      target: { value: '2026-12-17T08:30' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Gym' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Video' }))
+    expect((screen.getByLabelText('Video link') as HTMLInputElement).value).toBe(
+      'https://youtu.be/abc',
+    )
+    expect((screen.getByLabelText('Minutes') as HTMLInputElement).value).toBe('30')
+    expect((screen.getByLabelText('Finished at') as HTMLInputElement).value).toBe(
+      '2026-12-17T08:30',
+    )
+  })
+
+  it('disables the switch while the inline Save is pending', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input)
+        if (init?.method === 'POST') return new Promise<Response>(() => {})
+        if (url === '/api/workout-locations' || url === '/api/video-links') return ok([])
+        throw new Error(`Unexpected fetch ${url}`)
+      }),
+    )
+    renderManager()
+    fireEvent.click(await screen.findByRole('button', { name: 'Video' }))
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Yoga' } })
+    fireEvent.change(screen.getByLabelText('Video link'), {
+      target: { value: 'https://youtu.be/abc' },
+    })
+    fireEvent.change(screen.getByLabelText('Minutes'), { target: { value: '20' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await waitFor(() =>
+      expect((screen.getByRole('button', { name: 'Gym' }) as HTMLButtonElement).disabled).toBe(
+        true,
+      ),
+    )
+  })
+
+  it('ignores a stored video preference when editing an existing session', async () => {
+    localStorage.setItem('gymmie.logWorkoutKind', 'video')
+    renderManager({
+      existingSession: {
+        id: 'o1',
+        user_id: 'u1',
+        date: '2026-12-17',
+        start_time: '2026-12-17T10:00:00.000Z',
+        created_at: new Date(),
+        updated_at: new Date(),
+      },
+      requestedSessionId: 'o1',
+    })
+    await screen.findByRole('heading', { name: 'Add Exercise' })
+    expect(screen.queryByRole('group', { name: 'Workout type' })).toBeNull()
+    expect(screen.queryByLabelText('Video link')).toBeNull()
+    expect(screen.getByRole('button', { name: /complete workout/i })).toBeTruthy()
   })
 })

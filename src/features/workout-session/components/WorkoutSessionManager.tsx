@@ -6,7 +6,10 @@ import { StatusBadge } from '@/components/ui/StatusBadge'
 import { TrashButton } from '@/components/ui/TrashButton'
 import ExerciseSelector from '@/features/exercise-library/components/ExerciseSelector'
 import { VideoWorkoutCard } from '@/features/video-workout/components/VideoWorkoutCard'
-import { VideoWorkoutForm } from '@/features/video-workout/components/VideoWorkoutForm'
+import {
+  type VideoOnlyFields,
+  VideoWorkoutForm,
+} from '@/features/video-workout/components/VideoWorkoutForm'
 import { isVideoWorkout } from '@/features/video-workout/model'
 import { createWorkoutTemplateFromSession } from '@/features/workout-templates/client'
 import type { ExerciseWithParsedFields, WorkoutSession } from '@/lib/types/database'
@@ -117,6 +120,9 @@ export default function WorkoutSessionManager({
     setLogKind(kind)
     writeLogWorkoutKind(kind)
   }
+  // Video-only fields outlive the inline form, which unmounts on the Gym side.
+  const [videoDraft, setVideoDraft] = useState<VideoOnlyFields | undefined>()
+  const [videoSavePending, setVideoSavePending] = useState(false)
   const showKindSwitch = detailStatus === 'new' && !isSessionStarted && !initialTemplateId
   const isVideoSide = showKindSwitch && logKind === 'video'
   // A resolved Video Workout always wins, whatever else is true.
@@ -556,7 +562,13 @@ export default function WorkoutSessionManager({
         <InlineError message={templateSaveError} className="mb-4" />
 
         <div className="space-y-4">
-          {showKindSwitch && <LogWorkoutKindSwitch value={logKind} onChange={chooseLogKind} />}
+          {showKindSwitch && (
+            <LogWorkoutKindSwitch
+              value={logKind}
+              onChange={chooseLogKind}
+              disabled={videoSavePending}
+            />
+          )}
 
           {isVideoSide && (
             <VideoWorkoutForm
@@ -573,6 +585,9 @@ export default function WorkoutSessionManager({
                 setSessionLocation(shared.location)
                 setSessionNotes(shared.notes)
               }}
+              initialVideo={videoDraft}
+              onVideoChange={setVideoDraft}
+              onPendingChange={setVideoSavePending}
               onClose={() => {}}
               onSaved={() => onLeaveToHistory?.()}
             />
@@ -659,10 +674,14 @@ export default function WorkoutSessionManager({
               </div>
 
               <div>
-                <label className="mb-1 block font-medium text-gray-700 text-sm dark:text-gray-300">
+                <label
+                  htmlFor="workout-date"
+                  className="mb-1 block font-medium text-gray-700 text-sm dark:text-gray-300"
+                >
                   Date
                 </label>
                 <input
+                  id="workout-date"
                   type="date"
                   value={sessionDate}
                   onChange={(e) => setSessionDate(e.target.value)}
