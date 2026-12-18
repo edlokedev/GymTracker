@@ -282,3 +282,19 @@ Built in feature-first layering: `model.ts`, `client.ts`, one hook, presentation
 - YouTube title/thumbnail fetching, an embedded player, a live timer.
 - A managed video library, Video Workout templates, an effort/RPE rating.
 - Calendar intensity rework, video analytics in progress, and streak future-date hardening for ordinary sessions.
+
+## Addendum 2026-12-18: Gym | Video switch on the Workouts tab (crew run `vs`)
+
+Operator decision (2026-12-18, after a UI/UX debate). On `/workout` the in-card purple "Log video workout" button had two problems: what you typed in the card was lost when the video form opened, and the gym form ranked above video even though video is now the common case. It is replaced by a **kind switch** in the Log Workout card.
+
+- **Where it shows:** a two-option switch, **Gym | Video**, at the top of the card. It appears only in the new-session state: `detailStatus === 'new'`, not started, no template. Editing, template start and started sessions are unchanged.
+- **Gym side:** today's form (Name, Notes, Location, Date) and **Start Workout**, unchanged.
+- **Video side:** the card swaps *in place* (no dialog) to the Video Workout fields: Name (with suggestions), Video link, Minutes, Finished at (defaults to now), Location, Notes, plus **Save**.
+  - Save follows the same create path and validation as `VideoWorkoutForm` create mode.
+  - On success it calls `onLeaveToHistory`, as before.
+- **Default side:** the switch opens on the last-used kind, stored per device in `localStorage` (key `gymmie.logWorkoutKind`). If nothing is stored or the value is unreadable, it opens on Gym. SSR-safe.
+- **Carry-over:** Name, Location and Notes carry over in both directions when switching. Gym's Date stays on the Gym side; link, minutes and finished-at stay on the Video side.
+- **Copy:** in the new-session state the subtitle reads "Start a gym session or log a video you followed". Edit and template headings keep their current subtitle.
+- **Removed and kept:** the in-card `LogVideoWorkoutEntry` on `/workout` is removed. The Home shortcut and the calendar entry points are unchanged.
+- **Style:** no purple. The switch is a segmented control in system blue (DESIGN.md: Semantic Color and One Primary Action rules). Each option is at least 44px tall, and the selected state is not shown by colour alone.
+- **Accessibility:** the switch is a labelled group with `aria-pressed` or radio semantics and works by keyboard.
