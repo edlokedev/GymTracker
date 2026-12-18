@@ -59,7 +59,8 @@ export interface SharedFields {
 export interface VideoOnlyFields {
   link: string
   minutes: string
-  finishedAt: string
+  /** Set only once the user edited it; an untouched value is re-defaulted to now. */
+  finishedAt?: string
 }
 
 interface FieldValues {
@@ -185,11 +186,17 @@ function VideoWorkoutFormBody({
       onSharedChange?.({ name: values.name, location: values.location, notes: values.notes })
   }, [inline, values.name, values.location, values.notes])
 
+  const [finishedAtEdited, setFinishedAtEdited] = useState(initialVideo?.finishedAt !== undefined)
+
   // biome-ignore lint/correctness/useExhaustiveDependencies: reports only when a video-only field changes.
   useEffect(() => {
-    if (inline)
-      onVideoChange?.({ link: values.link, minutes: values.minutes, finishedAt: values.finishedAt })
-  }, [inline, values.link, values.minutes, values.finishedAt])
+    if (!inline) return
+    onVideoChange?.({
+      link: values.link,
+      minutes: values.minutes,
+      ...(finishedAtEdited ? { finishedAt: values.finishedAt } : {}),
+    })
+  }, [inline, values.link, values.minutes, values.finishedAt, finishedAtEdited])
 
   const [fieldErrors, setFieldErrors] = useState<VideoFormErrors>({})
 
@@ -240,7 +247,9 @@ function VideoWorkoutFormBody({
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: reports only when pending flips.
   useEffect(() => {
-    if (inline) onPendingChange?.(save.isPending)
+    if (!inline) return
+    onPendingChange?.(save.isPending)
+    return () => onPendingChange?.(false)
   }, [inline, save.isPending])
 
   useEffect(() => {
@@ -421,7 +430,10 @@ function VideoWorkoutFormBody({
                   type="datetime-local"
                   max={formatDatetimeLocal(new Date())}
                   value={values.finishedAt}
-                  onChange={(e) => setField('finishedAt')(e.target.value)}
+                  onChange={(e) => {
+                    setFinishedAtEdited(true)
+                    setField('finishedAt')(e.target.value)
+                  }}
                   aria-invalid={fieldErrors.finishedAt ? true : undefined}
                   className={inputClass}
                 />

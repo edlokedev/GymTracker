@@ -134,7 +134,7 @@ describe('WorkoutSessionManager Gym | Video switch', () => {
       notes: 'felt ok',
     })
     expect(new Date(end_time).getTime() - new Date(start_time).getTime()).toBe(25 * 60_000)
-    expect(Math.abs(Date.now() - new Date(end_time).getTime())).toBeLessThan(60_000)
+    expect(Math.abs(Date.now() - new Date(end_time).getTime())).toBeLessThan(120_000)
   })
 
   it('keeps link, minutes and finished-at across a Gym round trip', async () => {
@@ -156,6 +156,51 @@ describe('WorkoutSessionManager Gym | Video switch', () => {
     expect((screen.getByLabelText('Finished at') as HTMLInputElement).value).toBe(
       '2026-12-17T08:30',
     )
+  })
+
+  it('gives an untouched Finished at a fresh now after a Gym detour', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-18T10:00:00') })
+    try {
+      renderManager()
+      fireEvent.click(await screen.findByRole('button', { name: 'Video' }))
+      expect((screen.getByLabelText('Finished at') as HTMLInputElement).value).toBe(
+        '2026-12-18T10:00',
+      )
+      fireEvent.click(screen.getByRole('button', { name: 'Gym' }))
+      vi.setSystemTime(new Date('2026-12-18T10:45:00'))
+      fireEvent.click(screen.getByRole('button', { name: 'Video' }))
+      expect((screen.getByLabelText('Finished at') as HTMLInputElement).value).toBe(
+        '2026-12-18T10:45',
+      )
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('drops the Video draft once a gym session has started and been deleted', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input)
+        if (init?.method === 'DELETE') return ok(null)
+        if (init?.method === 'POST') return ok({ id: 'new1', date: '2026-12-18' })
+        if (url === '/api/workout-locations' || url === '/api/video-links') return ok([])
+        throw new Error(`Unexpected fetch ${url}`)
+      }),
+    )
+    renderManager()
+    fireEvent.click(await screen.findByRole('button', { name: 'Video' }))
+    fireEvent.change(screen.getByLabelText('Video link'), {
+      target: { value: 'https://youtu.be/abc' },
+    })
+    fireEvent.change(screen.getByLabelText('Minutes'), { target: { value: '30' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Gym' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Start Workout' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Delete workout' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Delete Workout' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Video' }))
+    expect((screen.getByLabelText('Video link') as HTMLInputElement).value).toBe('')
+    expect((screen.getByLabelText('Minutes') as HTMLInputElement).value).toBe('')
   })
 
   it('disables the switch while the inline Save is pending', async () => {

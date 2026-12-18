@@ -123,6 +123,9 @@ export default function WorkoutSessionManager({
   // Video-only fields outlive the inline form, which unmounts on the Gym side.
   const [videoDraft, setVideoDraft] = useState<VideoOnlyFields | undefined>()
   const [videoSavePending, setVideoSavePending] = useState(false)
+  useEffect(() => {
+    if (isSessionStarted) setVideoDraft(undefined)
+  }, [isSessionStarted])
   const showKindSwitch = detailStatus === 'new' && !isSessionStarted && !initialTemplateId
   const isVideoSide = showKindSwitch && logKind === 'video'
   // A resolved Video Workout always wins, whatever else is true.
@@ -589,7 +592,10 @@ export default function WorkoutSessionManager({
               onVideoChange={setVideoDraft}
               onPendingChange={setVideoSavePending}
               onClose={() => {}}
-              onSaved={() => onLeaveToHistory?.()}
+              onSaved={() => {
+                setVideoDraft(undefined)
+                onLeaveToHistory?.()
+              }}
             />
           )}
 
