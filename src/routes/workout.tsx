@@ -113,7 +113,9 @@ export function WorkoutPage() {
               {isEditing ? 'Edit Workout' : isStartingTemplate ? 'Start Workout' : 'Log Workout'}
             </h1>
             <p className="text-gray-600 dark:text-gray-400 mt-1 sm:mt-2 text-sm sm:text-base">
-              Track your exercises, sets, reps, and weights
+              {isEditing || isStartingTemplate
+                ? 'Track your exercises, sets, reps, and weights'
+                : 'Start a gym session or log a video you followed'}
             </p>
           </div>
         )}

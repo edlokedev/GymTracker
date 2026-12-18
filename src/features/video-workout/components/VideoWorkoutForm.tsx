@@ -35,8 +35,32 @@ export interface VideoWorkoutFormProps {
   sessionId?: string
   /** 'YYYY-MM-DD' local; create only. Today -> finished-at now; past -> 18:00 that date. */
   defaultDate?: string
+  /** 'inline' renders the fields in place (create only): no dialog, no cancel. */
+  variant?: 'dialog' | 'inline'
+  /** Inline only: Name, Location and Notes carried over from the other kind. */
+  initialShared?: SharedFields
+  /** Inline only: reports Name, Location and Notes so the parent can carry them back. */
+  onSharedChange?: (shared: SharedFields) => void
+  /** Inline only: link, minutes and finished-at kept by the parent across a kind switch. */
+  initialVideo?: VideoOnlyFields
+  onVideoChange?: (video: VideoOnlyFields) => void
+  /** Inline only: true while the save request is in flight. */
+  onPendingChange?: (pending: boolean) => void
   onClose: () => void
   onSaved: (result: { id: string; date: string; previousDate?: string }) => void
+}
+
+export interface SharedFields {
+  name: string
+  location: string
+  notes: string
+}
+
+export interface VideoOnlyFields {
+  link: string
+  minutes: string
+  /** Set only once the user edited it; an untouched value is re-defaulted to now. */
+  finishedAt?: string
 }
 
 interface FieldValues {
@@ -59,14 +83,18 @@ const inputClass =
   'min-h-11 w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-base text-gray-900 placeholder-gray-500 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-60 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:placeholder-gray-400'
 const labelClass = 'mb-1 block font-medium text-gray-700 text-sm dark:text-gray-300'
 
-function blankValues(defaultDate: string | undefined): FieldValues {
+function blankValues(
+  defaultDate: string | undefined,
+  shared?: SharedFields,
+  video?: VideoOnlyFields,
+): FieldValues {
   return {
-    name: '',
-    link: '',
-    minutes: '',
-    finishedAt: initialFinishedAt(defaultDate, new Date()),
-    location: '',
-    notes: '',
+    name: shared?.name ?? '',
+    link: video?.link ?? '',
+    minutes: video?.minutes ?? '',
+    finishedAt: video?.finishedAt ?? initialFinishedAt(defaultDate, new Date()),
+    location: shared?.location ?? '',
+    notes: shared?.notes ?? '',
   }
 }
 
@@ -91,16 +119,24 @@ export function VideoWorkoutForm(props: VideoWorkoutFormProps) {
   // Mounted only while open, so every open starts from fresh state and (for
   // edit/duplicate) a fresh seed fetch.
   if (!props.open) return null
-  return <VideoWorkoutFormDialog {...props} />
+  return <VideoWorkoutFormBody {...props} />
 }
 
-function VideoWorkoutFormDialog({
+// Renders the dialog or, with variant 'inline', the same fields in place.
+function VideoWorkoutFormBody({
   mode,
   sessionId,
   defaultDate,
+  variant = 'dialog',
+  initialShared,
+  onSharedChange,
+  initialVideo,
+  onVideoChange,
+  onPendingChange,
   onClose,
   onSaved,
 }: VideoWorkoutFormProps) {
+  const inline = variant === 'inline'
   const { user } = useAuth()
   const userId = user?.id
   const queryClient = useQueryClient()
@@ -123,9 +159,11 @@ function VideoWorkoutFormDialog({
   const { data: locationNames = [] } = useQuery(locationNamesOptions())
 
   const [baseline, setBaseline] = useState<Baseline | null>(
-    seeding ? null : blankValues(defaultDate),
+    seeding ? null : blankValues(defaultDate, initialShared, initialVideo),
   )
-  const [values, setValues] = useState<FieldValues>(() => baseline ?? blankValues(defaultDate))
+  const [values, setValues] = useState<FieldValues>(
+    () => baseline ?? blankValues(defaultDate, initialShared, initialVideo),
+  )
   const [seedError, setSeedError] = useState<string | null>(null)
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: seeds exactly once, when the first post-mount fetch lands.
@@ -141,6 +179,24 @@ function VideoWorkoutFormDialog({
     setValues(seed)
     setSeedError(null)
   }, [seeding, baseline, detail.isSuccess, detail.isFetchedAfterMount, detail.data])
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: reports only when a shared field changes.
+  useEffect(() => {
+    if (inline)
+      onSharedChange?.({ name: values.name, location: values.location, notes: values.notes })
+  }, [inline, values.name, values.location, values.notes])
+
+  const [finishedAtEdited, setFinishedAtEdited] = useState(initialVideo?.finishedAt !== undefined)
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: reports only when a video-only field changes.
+  useEffect(() => {
+    if (!inline) return
+    onVideoChange?.({
+      link: values.link,
+      minutes: values.minutes,
+      ...(finishedAtEdited ? { finishedAt: values.finishedAt } : {}),
+    })
+  }, [inline, values.link, values.minutes, values.finishedAt, finishedAtEdited])
 
   const [fieldErrors, setFieldErrors] = useState<VideoFormErrors>({})
 
@@ -185,17 +241,25 @@ function VideoWorkoutFormDialog({
     },
     onSuccess: (result) => {
       onSaved(result)
-      onClose()
+      if (!inline) onClose()
     },
   })
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: reports only when pending flips.
   useEffect(() => {
+    if (!inline) return
+    onPendingChange?.(save.isPending)
+    return () => onPendingChange?.(false)
+  }, [inline, save.isPending])
+
+  useEffect(() => {
+    if (inline) return
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape' && !event.defaultPrevented && !save.isPending) onClose()
     }
     document.addEventListener('keydown', onKeyDown)
     return () => document.removeEventListener('keydown', onKeyDown)
-  }, [onClose, save.isPending])
+  }, [inline, onClose, save.isPending])
 
   const setField = (key: keyof FieldValues) => (value: string) =>
     setValues((current) => ({ ...current, [key]: value }))
@@ -220,186 +284,210 @@ function VideoWorkoutFormDialog({
       : null
   const suggestions = suggestionsQuery.data ?? []
 
-  return (
-    <div className="fixed inset-0 z-[70] flex items-end justify-center bg-black/60 backdrop-blur-sm sm:items-center sm:p-4">
-      <form
-        noValidate
-        onSubmit={submit}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={ids.title}
-        className="flex max-h-[90dvh] w-full max-w-lg flex-col rounded-t-xl border border-gray-200 bg-white shadow-2xl dark:border-gray-700 dark:bg-gray-800 sm:rounded-lg"
-      >
+  const form = (
+    <form
+      noValidate
+      onSubmit={submit}
+      {...(inline
+        ? { 'aria-label': title, className: 'space-y-4' }
+        : {
+            role: 'dialog',
+            'aria-modal': true,
+            'aria-labelledby': ids.title,
+            className:
+              'flex max-h-[90dvh] w-full max-w-lg flex-col rounded-t-xl border border-gray-200 bg-white shadow-2xl dark:border-gray-700 dark:bg-gray-800 sm:rounded-lg',
+          })}
+    >
+      {!inline && (
         <h2
           id={ids.title}
           className="shrink-0 border-gray-200 border-b px-4 py-3 font-semibold text-gray-900 text-lg dark:border-gray-700 dark:text-white"
         >
           {title}
         </h2>
+      )}
 
-        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-4 py-4">
-          {!baseline ? (
-            loadError ? (
-              <div className="space-y-3">
-                <InlineError message={loadError} />
-                {!seedError && (
+      <div
+        className={
+          inline
+            ? 'space-y-4'
+            : 'min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-4 py-4'
+        }
+      >
+        {!baseline ? (
+          loadError ? (
+            <div className="space-y-3">
+              <InlineError message={loadError} />
+              {!seedError && (
+                <button
+                  type="button"
+                  onClick={() => void detail.refetch()}
+                  className="min-h-11 rounded-lg border border-gray-300 px-4 font-medium text-gray-700 text-sm dark:border-gray-600 dark:text-gray-200"
+                >
+                  Retry
+                </button>
+              )}
+            </div>
+          ) : (
+            <div role="status" className="space-y-3" aria-label="Loading workout">
+              <div className="h-11 animate-pulse rounded-lg bg-gray-200 dark:bg-gray-700" />
+              <div className="h-11 animate-pulse rounded-lg bg-gray-200 dark:bg-gray-700" />
+              <div className="h-11 animate-pulse rounded-lg bg-gray-200 dark:bg-gray-700" />
+            </div>
+          )
+        ) : (
+          <>
+            <div>
+              <label htmlFor="video-workout-name" className={labelClass}>
+                Name
+              </label>
+              {mode === 'edit' ? (
+                <input
+                  id="video-workout-name"
+                  type="text"
+                  maxLength={100}
+                  value={values.name}
+                  onChange={(e) => setField('name')(e.target.value)}
+                  aria-invalid={fieldErrors.name ? true : undefined}
+                  className={inputClass}
+                />
+              ) : (
+                <VideoNameCombobox
+                  value={values.name}
+                  onChange={setField('name')}
+                  suggestions={suggestions}
+                  invalid={Boolean(fieldErrors.name)}
+                  onPick={(s) =>
+                    setValues((current) => ({
+                      ...current,
+                      name: s.name,
+                      link: s.videoUrl,
+                      minutes: String(s.durationMinutes),
+                      location: s.locationName ?? current.location,
+                    }))
+                  }
+                />
+              )}
+              <FieldError message={fieldErrors.name} />
+              {suggestionsQuery.isError && (
+                <p className="mt-1 text-gray-600 text-xs dark:text-gray-400">
+                  Couldn't load past videos ·{' '}
                   <button
                     type="button"
-                    onClick={() => void detail.refetch()}
-                    className="min-h-11 rounded-lg border border-gray-300 px-4 font-medium text-gray-700 text-sm dark:border-gray-600 dark:text-gray-200"
+                    onClick={() => void suggestionsQuery.refetch()}
+                    className="min-h-11 px-1 font-medium text-blue-600 underline dark:text-blue-400"
                   >
                     Retry
                   </button>
-                )}
-              </div>
-            ) : (
-              <div role="status" className="space-y-3" aria-label="Loading workout">
-                <div className="h-11 animate-pulse rounded-lg bg-gray-200 dark:bg-gray-700" />
-                <div className="h-11 animate-pulse rounded-lg bg-gray-200 dark:bg-gray-700" />
-                <div className="h-11 animate-pulse rounded-lg bg-gray-200 dark:bg-gray-700" />
-              </div>
-            )
-          ) : (
-            <>
-              <div>
-                <label htmlFor="video-workout-name" className={labelClass}>
-                  Name
-                </label>
-                {mode === 'edit' ? (
-                  <input
-                    id="video-workout-name"
-                    type="text"
-                    maxLength={100}
-                    value={values.name}
-                    onChange={(e) => setField('name')(e.target.value)}
-                    aria-invalid={fieldErrors.name ? true : undefined}
-                    className={inputClass}
-                  />
-                ) : (
-                  <VideoNameCombobox
-                    value={values.name}
-                    onChange={setField('name')}
-                    suggestions={suggestions}
-                    invalid={Boolean(fieldErrors.name)}
-                    onPick={(s) =>
-                      setValues((current) => ({
-                        ...current,
-                        name: s.name,
-                        link: s.videoUrl,
-                        minutes: String(s.durationMinutes),
-                        location: s.locationName ?? current.location,
-                      }))
-                    }
-                  />
-                )}
-                <FieldError message={fieldErrors.name} />
-                {suggestionsQuery.isError && (
-                  <p className="mt-1 text-gray-600 text-xs dark:text-gray-400">
-                    Couldn't load past videos ·{' '}
-                    <button
-                      type="button"
-                      onClick={() => void suggestionsQuery.refetch()}
-                      className="min-h-11 px-1 font-medium text-blue-600 underline dark:text-blue-400"
-                    >
-                      Retry
-                    </button>
-                  </p>
-                )}
-              </div>
+                </p>
+              )}
+            </div>
 
+            <div>
+              <label htmlFor="video-workout-link" className={labelClass}>
+                Video link
+              </label>
+              <input
+                id="video-workout-link"
+                type="text"
+                inputMode="url"
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
+                value={values.link}
+                onChange={(e) => setField('link')(e.target.value)}
+                placeholder="https://www.youtube.com/watch?v=…"
+                aria-invalid={fieldErrors.link ? true : undefined}
+                className={inputClass}
+              />
+              <FieldError message={fieldErrors.link} />
+            </div>
+
+            <div
+              className={`grid grid-cols-1 gap-4 ${inline ? 'sm:grid-cols-2' : 'min-[420px]:grid-cols-2'}`}
+            >
               <div>
-                <label htmlFor="video-workout-link" className={labelClass}>
-                  Video link
+                <label htmlFor="video-workout-minutes" className={labelClass}>
+                  Minutes
                 </label>
                 <input
-                  id="video-workout-link"
+                  id="video-workout-minutes"
                   type="text"
-                  inputMode="url"
-                  autoCapitalize="none"
-                  autoCorrect="off"
-                  spellCheck={false}
-                  value={values.link}
-                  onChange={(e) => setField('link')(e.target.value)}
-                  placeholder="https://www.youtube.com/watch?v=…"
-                  aria-invalid={fieldErrors.link ? true : undefined}
+                  inputMode="numeric"
+                  value={values.minutes}
+                  onChange={(e) => setField('minutes')(e.target.value)}
+                  aria-invalid={fieldErrors.minutes ? true : undefined}
                   className={inputClass}
                 />
-                <FieldError message={fieldErrors.link} />
+                <FieldError message={fieldErrors.minutes} />
               </div>
-
-              <div className="grid grid-cols-1 gap-4 min-[420px]:grid-cols-2">
-                <div>
-                  <label htmlFor="video-workout-minutes" className={labelClass}>
-                    Minutes
-                  </label>
-                  <input
-                    id="video-workout-minutes"
-                    type="text"
-                    inputMode="numeric"
-                    value={values.minutes}
-                    onChange={(e) => setField('minutes')(e.target.value)}
-                    aria-invalid={fieldErrors.minutes ? true : undefined}
-                    className={inputClass}
-                  />
-                  <FieldError message={fieldErrors.minutes} />
-                </div>
-                <div>
-                  <label htmlFor="video-workout-finished" className={labelClass}>
-                    Finished at
-                  </label>
-                  <input
-                    id="video-workout-finished"
-                    type="datetime-local"
-                    max={formatDatetimeLocal(new Date())}
-                    value={values.finishedAt}
-                    onChange={(e) => setField('finishedAt')(e.target.value)}
-                    aria-invalid={fieldErrors.finishedAt ? true : undefined}
-                    className={inputClass}
-                  />
-                  <FieldError message={fieldErrors.finishedAt} />
-                </div>
-              </div>
-
               <div>
-                <label htmlFor="video-workout-location" className={labelClass}>
-                  Location (optional)
+                <label htmlFor="video-workout-finished" className={labelClass}>
+                  Finished at
                 </label>
                 <input
-                  id="video-workout-location"
-                  type="text"
-                  list={ids.locations}
-                  maxLength={100}
-                  value={values.location}
-                  onChange={(e) => setField('location')(e.target.value)}
-                  placeholder="e.g., Home Gym"
+                  id="video-workout-finished"
+                  type="datetime-local"
+                  max={formatDatetimeLocal(new Date())}
+                  value={values.finishedAt}
+                  onChange={(e) => {
+                    setFinishedAtEdited(true)
+                    setField('finishedAt')(e.target.value)
+                  }}
+                  aria-invalid={fieldErrors.finishedAt ? true : undefined}
                   className={inputClass}
                 />
-                <datalist id={ids.locations}>
-                  {locationNames.map((name) => (
-                    <option key={name} value={name} />
-                  ))}
-                </datalist>
+                <FieldError message={fieldErrors.finishedAt} />
               </div>
+            </div>
 
-              <div>
-                <label htmlFor="video-workout-notes" className={labelClass}>
-                  Notes (optional)
-                </label>
-                <textarea
-                  id="video-workout-notes"
-                  rows={3}
-                  value={values.notes}
-                  onChange={(e) => setField('notes')(e.target.value)}
-                  className={inputClass}
-                />
-              </div>
+            <div>
+              <label htmlFor="video-workout-location" className={labelClass}>
+                Location (optional)
+              </label>
+              <input
+                id="video-workout-location"
+                type="text"
+                list={ids.locations}
+                maxLength={100}
+                value={values.location}
+                onChange={(e) => setField('location')(e.target.value)}
+                placeholder="e.g., Home Gym"
+                className={inputClass}
+              />
+              <datalist id={ids.locations}>
+                {locationNames.map((name) => (
+                  <option key={name} value={name} />
+                ))}
+              </datalist>
+            </div>
 
-              <InlineError message={save.error instanceof Error ? save.error.message : null} />
-            </>
-          )}
-        </div>
+            <div>
+              <label htmlFor="video-workout-notes" className={labelClass}>
+                Notes (optional)
+              </label>
+              <textarea
+                id="video-workout-notes"
+                rows={3}
+                value={values.notes}
+                onChange={(e) => setField('notes')(e.target.value)}
+                className={inputClass}
+              />
+            </div>
 
-        <div className="sticky bottom-0 flex shrink-0 flex-col-reverse gap-3 border-gray-200 border-t bg-white px-4 pt-3 pb-[max(env(safe-area-inset-bottom),1rem)] dark:border-gray-700 dark:bg-gray-800 sm:flex-row sm:justify-end">
+            <InlineError message={save.error instanceof Error ? save.error.message : null} />
+          </>
+        )}
+      </div>
+
+      <div
+        className={
+          inline
+            ? 'flex'
+            : 'sticky bottom-0 flex shrink-0 flex-col-reverse gap-3 border-gray-200 border-t bg-white px-4 pt-3 pb-[max(env(safe-area-inset-bottom),1rem)] dark:border-gray-700 dark:bg-gray-800 sm:flex-row sm:justify-end'
+        }
+      >
+        {!inline && (
           <button
             type="button"
             onClick={onClose}
@@ -408,15 +496,22 @@ function VideoWorkoutFormDialog({
           >
             Cancel
           </button>
-          <button
-            type="submit"
-            disabled={save.isPending || !baseline}
-            className="min-h-11 rounded-md bg-blue-600 px-4 py-2 font-medium text-sm text-white transition-colors hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            {save.isPending ? 'Saving…' : 'Save'}
-          </button>
-        </div>
-      </form>
+        )}
+        <button
+          type="submit"
+          disabled={save.isPending || !baseline}
+          className={`min-h-11 rounded-md bg-blue-600 px-4 py-2 font-medium text-sm text-white transition-colors hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60${inline ? ' w-full sm:w-auto sm:px-6' : ''}`}
+        >
+          {save.isPending ? 'Saving…' : 'Save'}
+        </button>
+      </div>
+    </form>
+  )
+
+  if (inline) return form
+  return (
+    <div className="fixed inset-0 z-[70] flex items-end justify-center bg-black/60 backdrop-blur-sm sm:items-center sm:p-4">
+      {form}
     </div>
   )
 }
