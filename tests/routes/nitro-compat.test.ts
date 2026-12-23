@@ -17,9 +17,9 @@ describe('server route map read at config time', () => {
     { eager: true },
   )
 
-  it('covers all 17 server route modules', () => {
-    expect(Object.keys(modules)).toHaveLength(17)
-    expect(Object.keys(readServerRoutes())).toHaveLength(17)
+  it('covers all 18 server route modules', () => {
+    expect(Object.keys(modules)).toHaveLength(18)
+    expect(Object.keys(readServerRoutes())).toHaveLength(18)
   })
 
   for (const [file, { Route }] of Object.entries(modules)) {

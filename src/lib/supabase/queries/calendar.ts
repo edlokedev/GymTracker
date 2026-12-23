@@ -35,8 +35,12 @@ export type CalendarSummary = {
   workoutsThisMonth: number
 }
 
+// A day aggregate also says whether any of its sessions is a Video Workout. It
+// carries no link: a day can hold two videos.
+export type CalendarDay = WorkoutCalendarData & { hasVideoWorkout: boolean }
+
 export type CalendarAggregate = {
-  data: WorkoutCalendarData[]
+  data: CalendarDay[]
   summary: CalendarSummary
   dateRange: { start: string; end: string }
 }
@@ -55,6 +59,7 @@ type SessionRow = {
   date: string
   start_time: string | null
   end_time: string | null
+  video_url: string | null
 }
 
 type SetRow = {
@@ -105,7 +110,7 @@ export async function getCalendarAggregate(
   ] = await Promise.all([
     db
       .from<SessionRow>('workout_sessions')
-      .select('id, date, start_time, end_time')
+      .select('id, date, start_time, end_time, video_url')
       .eq('user_id', userId)
       .gte('date', startDate)
       .lte('date', endDate)
@@ -156,7 +161,7 @@ export async function getCalendarAggregate(
 
   // Group sessions by calendar date and roll up totals. Distinct exercises and
   // intensity are derived from the day's accumulated totals, not per session.
-  const workoutDataMap = new Map<string, WorkoutCalendarData>()
+  const workoutDataMap = new Map<string, CalendarDay>()
   const exercisesByDay = new Map<string, Set<string>>()
   for (const session of sessions) {
     const dateKey = formatCalendarDate(session.date)
@@ -181,6 +186,7 @@ export async function getCalendarAggregate(
       day = {
         date: dateKey,
         hasWorkout: true,
+        hasVideoWorkout: false,
         workoutCount: 0,
         totalSets: 0,
         totalVolume: 0,
@@ -193,6 +199,7 @@ export async function getCalendarAggregate(
     }
 
     day.workoutCount += 1
+    if (session.video_url) day.hasVideoWorkout = true
     day.totalSets += sessionSets.length
     day.totalVolume += sessionVolume
     for (const set of sessionSets) exercises.add(set.exercise_id)
@@ -205,7 +212,7 @@ export async function getCalendarAggregate(
   // Fill in days with no workout so the response covers the whole window.
   // Iterate calendar days as local dayjs values keyed by `YYYY-MM-DD` so the
   // keys match the session date keys exactly (no UTC drift).
-  const workoutData: WorkoutCalendarData[] = []
+  const workoutData: CalendarDay[] = []
   let cursor = dayjs(startDate)
   const endCursor = dayjs(endDate)
   while (cursor.isSame(endCursor, 'day') || cursor.isBefore(endCursor, 'day')) {
@@ -217,6 +224,7 @@ export async function getCalendarAggregate(
       workoutData.push({
         date: dateKey,
         hasWorkout: false,
+        hasVideoWorkout: false,
         workoutCount: 0,
         totalSets: 0,
         totalVolume: 0,

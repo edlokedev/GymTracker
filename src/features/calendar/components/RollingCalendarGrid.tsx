@@ -1,11 +1,14 @@
 import dayjs from 'dayjs'
 import { useMemo } from 'react'
+import { VideoMarker } from '@/features/workout-detail/VideoMarker'
 import type { WorkoutCalendarData } from '@/lib/types/calendar'
 
 interface RollingCalendarGridProps {
   workoutData: WorkoutCalendarData[]
   dateRange: { start: Date; end: Date }
   onDayClick: (date: Date) => void
+  /** While the window loads, workoutData is empty: empty cells must not offer logging. */
+  isLoading?: boolean
 }
 
 const WEEKDAY_LABELS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
@@ -29,6 +32,7 @@ export const RollingCalendarGrid: React.FC<RollingCalendarGridProps> = ({
   workoutData,
   dateRange,
   onDayClick,
+  isLoading = false,
 }) => {
   // Build a lookup map: "YYYY-MM-DD" -> WorkoutCalendarData
   const workoutMap = useMemo(() => {
@@ -82,11 +86,16 @@ export const RollingCalendarGrid: React.FC<RollingCalendarGridProps> = ({
           const isToday = day.isSame(today, 'day')
           const hasWorkout = workout?.hasWorkout ?? false
           const isNewMonth = day.date() === 1
+          // Empty past and today cells open the log-video-workout form; future
+          // empty days stay disabled.
+          const canLogVideo = !isLoading && !hasWorkout && !day.isAfter(today, 'day')
+          const clickable = hasWorkout || canLogVideo
 
           const cellClasses = [
             'rcg-cell',
             isToday && 'rcg-cell-today',
             hasWorkout && 'rcg-cell-workout',
+            clickable && 'rcg-cell-clickable',
           ]
             .filter(Boolean)
             .join(' ')
@@ -95,10 +104,10 @@ export const RollingCalendarGrid: React.FC<RollingCalendarGridProps> = ({
             <button
               key={key}
               className={cellClasses}
-              onClick={() => hasWorkout && onDayClick(day.toDate())}
-              disabled={!hasWorkout}
+              onClick={() => clickable && onDayClick(day.toDate())}
+              disabled={!clickable}
               type="button"
-              aria-label={`${day.format('MMMM D, YYYY')}${hasWorkout ? ' — has workout' : ''}`}
+              aria-label={`${day.format('MMMM D, YYYY')}${hasWorkout ? ' — has workout' : canLogVideo ? ' — log video workout' : ''}`}
             >
               {/* Day number + month label */}
               <span className="rcg-day-number">
@@ -116,6 +125,7 @@ export const RollingCalendarGrid: React.FC<RollingCalendarGridProps> = ({
                     title={`${INTENSITY_STYLES[workout.intensity]?.label} — ${workout.workoutCount} workout${workout.workoutCount > 1 ? 's' : ''}`}
                   />
                   <span className="rcg-workout-count">{workout.workoutCount}</span>
+                  {workout.hasVideoWorkout && <VideoMarker className="h-3 w-3" />}
                 </div>
               )}
             </button>

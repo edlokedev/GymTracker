@@ -974,7 +974,7 @@ describe('useWorkoutSession', () => {
     // Other views still go stale: the list, and the detail entry for later visits.
     expect(queryClient.getQueryState(listKey)?.isInvalidated).toBe(true)
     expect(
-      queryClient.getQueryState(queryKeys.workoutSessions.detail('session-1'))?.isInvalidated,
+      queryClient.getQueryState(queryKeys.workoutSessions.editorDetail('session-1'))?.isInvalidated,
     ).toBe(true)
   })
 
@@ -1049,5 +1049,187 @@ describe('useWorkoutSession', () => {
       })
       expect(result.current.sessionDuration).toBe('45m')
     })
+  })
+})
+
+// Deep-link guard: which state the manager should show for the requested session.
+describe('useWorkoutSession detailStatus', () => {
+  afterEach(() => vi.unstubAllGlobals())
+
+  const detailUrl = (url: string) => url.includes('includeDetails=true')
+
+  it("is 'new' with no session and no requested id", () => {
+    vi.stubGlobal('fetch', vi.fn())
+    const { result } = renderWorkoutSession({})
+    expect(result.current.detailStatus).toBe('new')
+  })
+
+  it("is 'loading' on the first render when a session id is requested but not yet scaffolded", () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => new Promise<Response>(() => {})),
+    )
+    const { result } = renderWorkoutSession({ requestedSessionId: 'session-9' })
+    expect(result.current.detailStatus).toBe('loading')
+  })
+
+  it("is 'loading' then 'ready' for an existing session, exposing the resolved detail", async () => {
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) =>
+      detailUrl(String(input))
+        ? Response.json({
+            success: true,
+            data: { ...makeSession({ video_url: 'https://a.test/' }), exercises: [] },
+          })
+        : Response.json({ success: true, data: [] }),
+    )
+    vi.stubGlobal('fetch', fetchMock)
+    const { result } = renderWorkoutSession({
+      existingSession: makeSession(),
+      requestedSessionId: 'session-1',
+    })
+    expect(result.current.detailStatus).toBe('loading')
+    await waitFor(() => expect(result.current.detailStatus).toBe('ready'))
+    expect(result.current.detail?.video_url).toBe('https://a.test/')
+  })
+
+  it("is 'error' when the detail fails, and retryDetail recovers", async () => {
+    let attempts = 0
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) => {
+        if (!detailUrl(String(input))) return Response.json({ success: true, data: [] })
+        attempts += 1
+        return attempts === 1
+          ? Response.json({ success: false, error: 'boom' }, { status: 500 })
+          : Response.json({ success: true, data: { ...makeSession(), exercises: [] } })
+      }),
+    )
+    const { result } = renderWorkoutSession({ existingSession: makeSession() })
+    await waitFor(() => expect(result.current.detailStatus).toBe('error'))
+    await act(async () => {
+      result.current.retryDetail()
+    })
+    await waitFor(() => expect(result.current.detailStatus).toBe('ready'))
+  })
+
+  it("is 'local' for a session created here, even once the route passes its scaffold, and 'new' after reset", async () => {
+    const created = makeSession({ id: 'made-here' })
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input)
+        if (init?.method === 'POST') return Response.json({ success: true, data: created })
+        if (detailUrl(url)) {
+          return Response.json({ success: true, data: { ...created, exercises: [] } })
+        }
+        return Response.json({ success: true, data: [] })
+      }),
+    )
+    const { wrapper } = createQueryWrapper()
+    const { result, rerender } = renderHook(
+      (props: Parameters<typeof useWorkoutSession>[0]) => useWorkoutSession(props),
+      { wrapper, initialProps: {} as Parameters<typeof useWorkoutSession>[0] },
+    )
+    await act(async () => {
+      await result.current.actions.startSession()
+    })
+    expect(result.current.detailStatus).toBe('local')
+
+    rerender({ existingSession: created, requestedSessionId: 'made-here' })
+    expect(result.current.detailStatus).toBe('local')
+  })
+
+  it("is 'local' for a template-started session", async () => {
+    const created = makeSession({ id: 'tpl-session' })
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input)
+        if (url.includes('action=startFromTemplate') && init?.method === 'POST') {
+          return Response.json({
+            success: true,
+            data: { session: created, template: makeWorkoutTemplate() },
+          })
+        }
+        return Response.json({ success: true, data: [] })
+      }),
+    )
+    const { result } = renderWorkoutSession({ initialTemplateId: 'template-1' })
+    await waitFor(() => expect(result.current.detailStatus).toBe('local'))
+    expect(result.current.exercises.length).toBeGreaterThan(0)
+  })
+
+  it("returns to 'new' after the local session is deleted", async () => {
+    const created = makeSession({ id: 'made-here' })
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
+        if (init?.method === 'POST') return Response.json({ success: true, data: created })
+        return Response.json({ success: true, data: [] })
+      }),
+    )
+    const { result } = renderWorkoutSession({})
+    await act(async () => {
+      await result.current.actions.startSession()
+    })
+    expect(result.current.detailStatus).toBe('local')
+    await act(async () => {
+      await result.current.actions.deleteSession()
+    })
+    expect(result.current.detailStatus).toBe('new')
+  })
+
+  it("treats a reopened id as 'loading' after reset, not 'local'", async () => {
+    const created = makeSession({ id: 'made-here' })
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        if (init?.method === 'POST') return Response.json({ success: true, data: created })
+        if (init?.method === 'DELETE') return Response.json({ success: true, data: null })
+        if (detailUrl(String(input))) return new Promise<Response>(() => {})
+        return Response.json({ success: true, data: [] })
+      }),
+    )
+    const { wrapper } = createQueryWrapper()
+    const { result, rerender } = renderHook(
+      (props: Parameters<typeof useWorkoutSession>[0]) => useWorkoutSession(props),
+      { wrapper, initialProps: {} as Parameters<typeof useWorkoutSession>[0] },
+    )
+    await act(async () => {
+      await result.current.actions.startSession()
+    })
+    await act(async () => {
+      await result.current.actions.deleteSession()
+    })
+    rerender({ existingSession: created, requestedSessionId: 'made-here' })
+    expect(result.current.detailStatus).toBe('loading')
+  })
+
+  it("stays 'loading' for a stale cached detail until its refetch seeds the session", async () => {
+    let release: (() => void) | undefined
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) => {
+        if (!detailUrl(String(input))) return Response.json({ success: true, data: [] })
+        await new Promise<void>((r) => {
+          release = r
+        })
+        return Response.json({ success: true, data: { ...makeSession(), exercises: [] } })
+      }),
+    )
+    const { wrapper, queryClient } = createQueryWrapper()
+    queryClient.setQueryData(
+      queryKeys.workoutSessions.editorDetail('session-1'),
+      { ...makeSession(), exercises: [] },
+      { updatedAt: 0 },
+    )
+    const { result } = renderHook(
+      () => useWorkoutSession({ existingSession: makeSession(), requestedSessionId: 'session-1' }),
+      { wrapper },
+    )
+    await waitFor(() => expect(release).toBeDefined())
+    expect(result.current.detailStatus).toBe('loading')
+    release?.()
+    await waitFor(() => expect(result.current.detailStatus).toBe('ready'))
   })
 })

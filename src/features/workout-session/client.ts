@@ -34,13 +34,13 @@ export async function loadWorkoutSessionDetails(sessionId: string): Promise<Work
 
 /**
  * Query options for the active-session bootstrap (ADR-0007, Phase 4), keyed
- * `['workout-sessions','detail',sessionId]`. The hook seeds its local in-flight
+ * `['workout-sessions','editor-detail',sessionId]`. The hook seeds its local in-flight
  * editing state from this query's data — Query owns the server read, local state
  * owns keystroke-level set entry (never in the cache).
  */
 export function workoutSessionDetailOptions(sessionId: string) {
   return queryOptions({
-    queryKey: queryKeys.workoutSessions.detail(sessionId),
+    queryKey: queryKeys.workoutSessions.editorDetail(sessionId),
     queryFn: () => loadWorkoutSessionDetails(sessionId),
   })
 }
@@ -179,6 +179,14 @@ export async function fetchLocationNames(): Promise<string[]> {
   const response = await fetch('/api/workout-locations')
   return readApiData(response, `Failed to load location names: ${response.status}`, {
     fallbackData: [],
+  })
+}
+
+/** Workout Location names for autocomplete, keyed `['workout-locations']`. */
+export function locationNamesOptions() {
+  return queryOptions({
+    queryKey: queryKeys.locations.list(),
+    queryFn: fetchLocationNames,
   })
 }
 

@@ -84,6 +84,7 @@ export interface WorkoutSession {
   end_time?: string // ISO datetime string
   notes?: string
   location_name?: string
+  video_url?: string | null // Video Link; non-null marks a Video Workout
   created_at: Date
   updated_at: Date
 }
@@ -219,6 +220,7 @@ export interface WorkoutSessionInput {
   start_time?: string
   end_time?: string
   location_name?: string | null
+  video_url?: string | null
 }
 
 export interface WorkoutSetInput {

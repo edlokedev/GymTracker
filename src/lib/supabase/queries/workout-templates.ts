@@ -1,5 +1,5 @@
 import { getNextWorkoutRecommendation } from '@/features/workout-templates/model'
-import { assertPostgresOk, BadRequestError } from '../../api/errors'
+import { assertPostgresOk, BadRequestError, conflict } from '../../api/errors'
 import type {
   ExerciseWithParsedFields,
   NextWorkoutResponse,
@@ -168,6 +168,8 @@ async function readTemplateExercisesFromSession(
   if (!source || source.user_id !== userId) {
     return { source: null as never, exercises: [] }
   }
+  // A Video Workout has no sets, so there is nothing to template.
+  if (source.video_url) conflict("Video Workouts can't be used as a template")
 
   const { data, error } = await queryClient(supabase)
     .from('workout_sets')

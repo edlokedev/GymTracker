@@ -85,15 +85,18 @@ function freshState(table: string): QueryState {
 function applyFilters(rows: StubRow[], state: QueryState): StubRow[] {
   let out = rows
   for (const f of state.filters) out = out.filter(f)
-  for (const order of state.orderBys) {
+  if (state.orderBys.length > 0) {
+    // Lexicographic like SQL ORDER BY: the first .order() call is primary.
     out = [...out].sort((a, b) => {
-      const av = a[order.key]
-      const bv = b[order.key]
-      if (av == null && bv == null) return 0
-      if (av == null) return order.ascending ? -1 : 1
-      if (bv == null) return order.ascending ? 1 : -1
-      if (av < bv) return order.ascending ? -1 : 1
-      if (av > bv) return order.ascending ? 1 : -1
+      for (const order of state.orderBys) {
+        const av = a[order.key]
+        const bv = b[order.key]
+        if (av == null && bv == null) continue
+        if (av == null) return order.ascending ? -1 : 1
+        if (bv == null) return order.ascending ? 1 : -1
+        if (av < bv) return order.ascending ? -1 : 1
+        if (av > bv) return order.ascending ? 1 : -1
+      }
       return 0
     })
   }
@@ -183,8 +186,13 @@ export function stubSupabase(tables: StubTables, options: StubOptions = {}) {
         return builder
       },
       not(col: string, _op: string, val: unknown) {
-        // We only need `not('equipment', 'is', null)` style.
-        state.filters.push((r) => readCol(r, col) !== val)
+        // `not(col, 'is', null)` keeps non-NULL rows; an absent column in a
+        // fixture row is a SQL NULL (mirrors .is()).
+        state.filters.push((r) => {
+          const cur = readCol(r, col)
+          if (val === null) return cur !== null && cur !== undefined
+          return cur !== val
+        })
         return builder
       },
       or(_expr: string) {

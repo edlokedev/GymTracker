@@ -1,5 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { isVideoWorkout } from '@/features/video-workout/model'
+import { invalidateWorkoutSessionData } from '@/lib/api/invalidate-workout-session-data'
 import { queryKeys } from '@/lib/api/query-keys'
 import type {
   ExerciseWithParsedFields,
@@ -47,6 +49,9 @@ type WorkoutCommandStatus = 'idle' | 'running' | 'success' | 'error'
 
 interface UseWorkoutSessionOptions {
   existingSession?: WorkoutSession
+  // The id the route asked for (?sessionId=). The scaffold session arrives a tick
+  // later, so a requested-but-unseeded id must read as loading, never as new.
+  requestedSessionId?: string
   initialTemplateId?: string
   onSessionSave?: (session: WorkoutSession) => void
   onSessionComplete?: (session: WorkoutSession) => void
@@ -65,8 +70,11 @@ function commandErrorMessage(error: unknown, fallback: string): string {
   return error instanceof Error && error.message ? error.message : fallback
 }
 
+export type WorkoutDetailStatus = 'new' | 'local' | 'loading' | 'error' | 'ready'
+
 export function useWorkoutSession({
   existingSession,
+  requestedSessionId,
   initialTemplateId,
   onSessionSave,
   onSessionComplete,
@@ -90,6 +98,14 @@ export function useWorkoutSession({
   // id starts as a scaffold (today's date, no name) and must not be saved until
   // then, or the scaffold overwrites the stored workout (issue #0025).
   const [loadedSessionId, setLoadedSessionId] = useState<string | null>(null)
+  // Id of a session created in this hook (manual or template start). Unlike
+  // loadedSessionId it is NOT set by the detail-seed path, so it tells a session
+  // made here (nothing to load) from one opened by id.
+  const [createdHereSessionId, setCreatedHereSessionId] = useState<string | null>(null)
+  // Id of a session deleted here: its URL id and cached detail outlive the reset,
+  // so it must read as new (not loading) and never be refetched.
+  const [closedSessionId, setClosedSessionId] = useState<string | null>(null)
+  const closedWasVideoRef = useRef(false)
   const [commandStatus, setCommandStatus] = useState<WorkoutCommandStatus>('idle')
   const [commandError, setCommandError] = useState<string | null>(null)
   const [lastPerformanceByExerciseId, setLastPerformanceByExerciseId] = useState<
@@ -147,6 +163,7 @@ export function useWorkoutSession({
   const resetSession = useCallback(() => {
     setSession(null)
     setLoadedSessionId(null)
+    setCreatedHereSessionId(null)
     setExercises([])
     setSessionName('')
     setSessionNotes('')
@@ -235,10 +252,29 @@ export function useWorkoutSession({
 
   // Active-session bootstrap → query (ADR-0007, Phase 4). Query owns the server
   // read; the effect below seeds the local in-flight editing state from it.
+  // Also enabled for a requested id whose scaffold has not arrived yet, so a
+  // deep-linked Video Workout can resolve before the route seeds the session.
+  const detailSessionId = existingSessionId ?? requestedSessionId
   const detailQuery = useQuery({
-    ...workoutSessionDetailOptions(existingSessionId ?? ''),
-    enabled: Boolean(existingSessionId),
+    ...workoutSessionDetailOptions(detailSessionId ?? ''),
+    enabled: Boolean(detailSessionId) && closedSessionId !== detailSessionId,
   })
+
+  // Forget a closed id once the route moves to another session; drop a deleted
+  // Video Workout's cached detail only after the query is disabled, so the still
+  // mounted observer cannot refetch it.
+  useEffect(() => {
+    if (!closedSessionId) return
+    if (detailSessionId !== closedSessionId) {
+      setClosedSessionId(null)
+      return
+    }
+    if (closedWasVideoRef.current) {
+      queryClient.removeQueries({
+        queryKey: queryKeys.workoutSessions.editorDetail(closedSessionId),
+      })
+    }
+  }, [closedSessionId, detailSessionId, queryClient])
 
   // Seed local editing state from the bootstrap query once its data arrives for
   // the current session. Guarded by the loaded session id so re-renders (or a
@@ -291,6 +327,24 @@ export function useWorkoutSession({
     )
   }, [existingSessionId, loadedDetail, loadedSessionId, loadLastPerformanceDefaultsForExercises])
 
+  const detailStatus = ((): WorkoutDetailStatus => {
+    if (session && session.id === createdHereSessionId) return 'local'
+    if (!detailSessionId) return 'new'
+    if (!session && closedSessionId === detailSessionId) return 'new'
+    // A Video Workout card needs only the detail; an ordinary session is ready once
+    // its seed has run, so a stale cached detail refetching still reads as loading.
+    if (
+      detailQuery.data &&
+      (isVideoWorkout(detailQuery.data) || loadedSessionId === detailSessionId)
+    ) {
+      return 'ready'
+    }
+    return detailQuery.isError ? 'error' : 'loading'
+  })()
+  const retryDetail = useCallback(() => {
+    void detailQuery.refetch()
+  }, [detailQuery.refetch])
+
   // A session opened by id that fails to load must say so: without this the
   // editor shows an empty workout that can never be saved (issue #0025).
   const detailError = detailQuery.error
@@ -327,31 +381,16 @@ export function useWorkoutSession({
     // eager id swap and the detail arriving.
   }, [existingSessionId, existingSession, resetSession])
 
-  // Invalidate every server view a session/set mutation can touch. `withSets`
-  // adds exercise recents (only set-touching writes change the workout_sets rows
-  // that feed the recents ranking).
   // The mounted detail query for the active session is the exception: its data
   // is only a one-time seed (local state owns editing), so a refetch would be a
-  // wasted full-session GET per write. It is still marked stale (refetchType
-  // none) so a later visit, e.g. from History, refetches.
+  // wasted full-session GET per write. The helper still marks it stale
+  // (refetchType none) so a later visit, e.g. from History, refetches.
   const invalidateSessionViews = useCallback(
-    ({ withSets }: { withSets: boolean }) => {
-      const activeDetailKey = existingSessionId
-        ? queryKeys.workoutSessions.detail(existingSessionId)
-        : null
-      void queryClient.invalidateQueries({
-        queryKey: queryKeys.workoutSessions.all,
-        predicate: (query) =>
-          !activeDetailKey || JSON.stringify(query.queryKey) !== JSON.stringify(activeDetailKey),
-      })
-      if (activeDetailKey) {
-        void queryClient.invalidateQueries({ queryKey: activeDetailKey, refetchType: 'none' })
-      }
-      void queryClient.invalidateQueries({ queryKey: queryKeys.calendar.all })
-      if (withSets) {
-        void queryClient.invalidateQueries({ queryKey: queryKeys.exercises.recent() })
-      }
-    },
+    ({ withSets }: { withSets: boolean }) =>
+      invalidateWorkoutSessionData(queryClient, {
+        setsChanged: withSets,
+        keepEditorDetailId: existingSessionId,
+      }),
     [existingSessionId, queryClient],
   )
 
@@ -362,6 +401,7 @@ export function useWorkoutSession({
     onSuccess: (newSession) => {
       setSession(newSession)
       setLoadedSessionId(newSession.id)
+      setCreatedHereSessionId(newSession.id)
       setSessionDate(newSession.date)
       setSessionStartTime(newSession.start_time)
       onSessionSave?.(newSession)
@@ -410,6 +450,7 @@ export function useWorkoutSession({
       const plannedExercises = mapWorkoutTemplateToExercises(result.template)
       setSession(result.session)
       setLoadedSessionId(result.session.id)
+      setCreatedHereSessionId(result.session.id)
       setSessionName(result.session.name || '')
       setSessionNotes(result.session.notes || '')
       setSessionLocation(result.session.location_name || '')
@@ -541,7 +582,10 @@ export function useWorkoutSession({
   const deleteSessionMutation = useMutation({
     mutationFn: (id: string) => deleteWorkoutSession(id),
     onSuccess: () => {
-      invalidateSessionViews({ withSets: true })
+      // A Video Workout has no sets, so exercise recents are unaffected. Drop its
+      // cached detail so a reopened id cannot render the deleted card.
+      closedWasVideoRef.current = Boolean(detailQuery.data && isVideoWorkout(detailQuery.data))
+      invalidateSessionViews({ withSets: !closedWasVideoRef.current })
     },
   })
 
@@ -558,6 +602,7 @@ export function useWorkoutSession({
         return true
       }
 
+      setClosedSessionId(session.id)
       resetSession()
       finishCommand()
       return true
@@ -866,6 +911,9 @@ export function useWorkoutSession({
     sessionStartTime,
     isSessionStarted: Boolean(session),
     isSessionReady,
+    detailStatus,
+    detail: detailSessionId ? detailQuery.data : undefined,
+    retryDetail,
     loading,
     isSavingSet: saveSetMutation.isPending || updateSetMutation.isPending,
     saveStatus,
