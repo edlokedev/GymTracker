@@ -8,6 +8,7 @@ const intensity = z.enum(['light', 'moderate', 'intense'])
 const workoutDay = z.object({
   date: z.string(),
   hasWorkout: z.boolean(),
+  hasVideoWorkout: z.boolean(),
   workoutCount: z.number(),
   totalSets: z.number(),
   totalVolume: z.number(),

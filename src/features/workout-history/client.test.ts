@@ -65,12 +65,17 @@ describe('workout-history client queryOptions', () => {
     expect(workoutHistoryListOptions({ limit: 20 }).queryKey).not.toEqual(options.queryKey)
   })
 
-  it('workoutDetailOptions keys by session id and requests the session date', async () => {
+  it('workoutDetailOptions keys by session id and date and requests the session date', async () => {
     const fetchMock = vi.fn(async () => Response.json({ success: true, data: [makeDetail()] }))
     vi.stubGlobal('fetch', fetchMock)
 
     const options = workoutDetailOptions(makeSession())
-    expect(options.queryKey).toEqual(['workout-sessions', 'detail', 'session-1'])
+    expect(options.queryKey).toEqual([
+      'workout-sessions',
+      'history-detail',
+      'session-1',
+      '2026-05-10',
+    ])
 
     const result = await options.queryFn?.({} as never)
     const url = lastFetchUrl(fetchMock)

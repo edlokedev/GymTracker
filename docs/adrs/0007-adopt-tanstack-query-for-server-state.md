@@ -129,7 +129,8 @@ Highest-care phase. Guiding split held: **Query owns server sync, local state ow
 in-flight editing** — per-keystroke set entry never enters the cache.
 
 - **Reads → queries.** Active-session bootstrap is `workoutSessionDetailOptions`
-  (`['workout-sessions','detail',id]`); last-performance prefill flows through
+  (`['workout-sessions','editor-detail',id]`; the history/calendar detail uses
+  `['workout-sessions','history-detail',id,date]` — split 2026-12-17, issue #0028); last-performance prefill flows through
   `queryClient.fetchQuery(workoutSetHistoryOptions(exerciseId))`
   (`['workout-sets','history',exerciseId]`). Local editing state is *seeded* from
   the bootstrap query (guarded by a once-per-requested-id ref plus a

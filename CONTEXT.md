@@ -32,11 +32,19 @@ Public CDN URL for an exercise image. Seed Exercises derive these from Free Exer
 
 ### Workout Session
 
-A dated workout owned by one authenticated user. It groups workout sets and may include notes, start time, end time, and a Workout Location.
+A dated workout owned by one authenticated user. It groups workout sets and may include notes, start time, end time, and a Workout Location. A Workout Session with a Video Link is a Video Workout and has no workout sets.
 
 ### Workout Location
 
 A free-text name for the physical place where a Workout Session occurred (e.g. "Planet Fitness", "Home Garage"). Stored as `location_name text` directly on the `workout_sessions` row — no separate locations table. Optional on every session, editable at any time (during active session or on past sessions). The UI autocompletes from the authenticated user's own distinct past location names.
+
+### Video Workout
+
+A Workout Session done by following a video (e.g. a YouTube follow-along routine). It is defined by its Video Link: a Workout Session with a Video Link is a Video Workout. It records a name, a duration (from its start and end time), and optionally a Workout Location and notes — but never Workout Sets; the video sets the moves, so none are logged. It counts as a workout everywhere a Workout Session does (calendar, history, streaks) but contributes nothing to exercise progress. A home workout without a video is an ordinary Workout Session, not a Video Workout.
+
+### Video Link
+
+The web address (http or https) of the video a Video Workout followed. Required on every Video Workout and absent on every other Workout Session. Past Video Links, with the name and duration last logged for them, are offered as suggestions when logging a new Video Workout.
 
 ### Workout Set
 

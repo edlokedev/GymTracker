@@ -32,6 +32,8 @@ export function WorkoutPage() {
   const { sessionId, templateId } = Route.useSearch()
   const navigate = useNavigate()
   const [currentSession, setCurrentSession] = useState<WorkoutSession | null>(null)
+  // True while the manager shows a read-only Video Workout card (no page heading).
+  const [isVideoWorkoutView, setIsVideoWorkoutView] = useState(false)
 
   // Leaving ?sessionId=... (e.g. editing a workout, then opening plain /workout)
   // must drop the old session, or new sets would keep logging into it. The
@@ -93,6 +95,11 @@ export function WorkoutPage() {
 
   const handleSessionComplete = (_session: WorkoutSession) => {}
 
+  // Leaving a Video Workout (save, delete, back) must not keep its id in the URL.
+  const handleLeaveToHistory = () => {
+    void navigate({ to: '/history', replace: true })
+  }
+
   // Heading reflects whether this is a new session or an editor view.
   const isEditing = Boolean(sessionId)
   const isStartingTemplate = Boolean(templateId && !sessionId)
@@ -100,17 +107,24 @@ export function WorkoutPage() {
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
       <div className="max-w-4xl mx-auto px-3 py-4 sm:px-4 sm:py-6 lg:px-8 lg:py-8">
-        <div className="mb-4 sm:mb-6 lg:mb-8">
-          <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold text-gray-900 dark:text-white leading-tight">
-            {isEditing ? 'Edit Workout' : isStartingTemplate ? 'Start Workout' : 'Log Workout'}
-          </h1>
-          <p className="text-gray-600 dark:text-gray-400 mt-1 sm:mt-2 text-sm sm:text-base">
-            Track your exercises, sets, reps, and weights
-          </p>
-        </div>
+        {!isVideoWorkoutView && (
+          <div className="mb-4 sm:mb-6 lg:mb-8">
+            <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold text-gray-900 dark:text-white leading-tight">
+              {isEditing ? 'Edit Workout' : isStartingTemplate ? 'Start Workout' : 'Log Workout'}
+            </h1>
+            <p className="text-gray-600 dark:text-gray-400 mt-1 sm:mt-2 text-sm sm:text-base">
+              {isEditing || isStartingTemplate
+                ? 'Track your exercises, sets, reps, and weights'
+                : 'Start a gym session or log a video you followed'}
+            </p>
+          </div>
+        )}
 
         <WorkoutSessionManager
           existingSession={currentSession || undefined}
+          requestedSessionId={sessionId}
+          onLeaveToHistory={handleLeaveToHistory}
+          onVideoWorkoutViewChange={setIsVideoWorkoutView}
           initialTemplateId={isStartingTemplate ? templateId : undefined}
           onSessionSave={handleSessionSave}
           onSessionComplete={handleSessionComplete}

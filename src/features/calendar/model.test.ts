@@ -13,6 +13,7 @@ const makeWorkoutDay = (overrides: Partial<WorkoutCalendarData> = {}): WorkoutCa
   sessionIds: ['session-1'],
   intensity: 'moderate',
   duration: 45,
+  hasVideoWorkout: false,
   ...overrides,
 })
 
