@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import dayjs from 'dayjs'
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { CalendarState, WorkoutSessionWithSets } from '@/lib/types/calendar'
 import { getRolling30DayRange } from '@/lib/utils/calendar'
 import { calendarDataOptions, workoutDayOptions } from './client'
@@ -28,10 +28,9 @@ export const useCalendarData = (userId: string) => {
   const [selectedDate, setSelectedDate] = useState<Date | null>(null)
   const [isModalOpen, setIsModalOpen] = useState(false)
   const [calendarView, setCalendarView] = useState<CalendarState['calendarView']>('rolling')
-  const [locationOverride, setLocationOverride] = useState<{
-    sessionId: string
-    locationName: string | null
-  } | null>(null)
+  const [selectedSessionId, setSelectedSessionId] = useState<string | null>(null)
+  // Optimistic locations by session id; cleared whenever the day data updates.
+  const [locationOverrides, setLocationOverrides] = useState<Record<string, string | null>>({})
 
   const dateRange = useMemo(() => getRolling30DayRange(currentDate), [currentDate])
 
@@ -45,16 +44,25 @@ export const useCalendarData = (userId: string) => {
   const workoutData = calendarQuery.data?.workouts ?? []
   const summaryStats = calendarQuery.data?.summary ?? emptyCalendarSummary
 
-  // First session for the selected day (parity with the old behaviour), with an
+  // Fresh day data supersedes any optimistic location: a later change made
+  // elsewhere (e.g. VideoWorkoutForm) must not be masked by a stale override.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the data update is the trigger
+  useEffect(() => {
+    setLocationOverrides((current) => (Object.keys(current).length ? {} : current))
+  }, [dayQuery.data])
+
+  const daySessions = useMemo(() => dayQuery.data ?? [], [dayQuery.data])
+
+  // The selected session (falling back to the first when none/unknown), with an
   // optimistic location override applied after an inline edit.
   const selectedWorkout = useMemo<WorkoutSessionWithSets | null>(() => {
-    const first = dayQuery.data?.[0] ?? null
-    if (!first) return null
-    if (locationOverride && locationOverride.sessionId === first.id) {
-      return { ...first, locationName: locationOverride.locationName ?? undefined }
+    const chosen = daySessions.find((s) => s.id === selectedSessionId) ?? daySessions[0] ?? null
+    if (!chosen) return null
+    if (chosen.id in locationOverrides) {
+      return { ...chosen, locationName: locationOverrides[chosen.id] ?? undefined }
     }
-    return first
-  }, [dayQuery.data, locationOverride])
+    return chosen
+  }, [daySessions, selectedSessionId, locationOverrides])
 
   const error = calendarQuery.error
     ? calendarQuery.error instanceof Error
@@ -71,6 +79,8 @@ export const useCalendarData = (userId: string) => {
     dateRange,
     workoutData,
     selectedWorkout,
+    daySessions,
+    selectedSessionId: selectedWorkout?.id ?? null,
     isLoading,
     error,
     isModalOpen,
@@ -100,7 +110,8 @@ export const useCalendarData = (userId: string) => {
     }, []),
 
     openWorkoutModal: useCallback((date: Date) => {
-      setLocationOverride(null)
+      setLocationOverrides({})
+      setSelectedSessionId(null)
       setSelectedDate(date)
       setIsModalOpen(true)
     }, []),
@@ -108,7 +119,12 @@ export const useCalendarData = (userId: string) => {
     closeWorkoutModal: useCallback(() => {
       setIsModalOpen(false)
       setSelectedDate(null)
-      setLocationOverride(null)
+      setSelectedSessionId(null)
+      setLocationOverrides({})
+    }, []),
+
+    selectSession: useCallback((sessionId: string) => {
+      setSelectedSessionId(sessionId)
     }, []),
 
     refreshData: useCallback(() => {
@@ -119,14 +135,9 @@ export const useCalendarData = (userId: string) => {
       setCalendarView(view)
     }, []),
 
-    updateSelectedWorkoutLocation: useCallback(
-      (locationName: string | null) => {
-        const sessionId = dayQuery.data?.[0]?.id
-        if (!sessionId) return
-        setLocationOverride({ sessionId, locationName })
-      },
-      [dayQuery.data],
-    ),
+    updateSessionLocation: useCallback((sessionId: string, locationName: string | null) => {
+      setLocationOverrides((current) => ({ ...current, [sessionId]: locationName }))
+    }, []),
   }
 
   const workoutEvents = useMemo(() => toWorkoutEvents(workoutData), [workoutData])

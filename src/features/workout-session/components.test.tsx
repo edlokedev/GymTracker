@@ -722,8 +722,8 @@ describe('WorkoutSessionManager', () => {
       <WorkoutSessionManager existingSession={makeSession()} onSessionDelete={onSessionDelete} />,
     )
 
-    await waitFor(() => expect(screen.getByText('Active Workout')).toBeInTheDocument())
-    fireEvent.click(screen.getByLabelText('Delete workout'))
+    // Delete stays hidden until the opened session's detail has loaded.
+    fireEvent.click(await screen.findByLabelText('Delete workout'))
     await waitFor(() =>
       expect(screen.getByText(/permanently remove the workout/i)).toBeInTheDocument(),
     )

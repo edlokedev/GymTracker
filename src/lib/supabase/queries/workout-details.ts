@@ -12,17 +12,22 @@
 // userId.
 
 import { assertPostgresOk } from '../../api/errors'
-import type { WorkoutSessionWithSets } from '../../types/calendar'
+import type { WorkoutSessionWithSets as BaseSession } from '../../types/calendar'
 import { type AppSupabaseClient, queryClient } from '../query-client'
+
+// Day detail adds the display fields a Video Workout needs: its name and link.
+export type WorkoutSessionWithSets = BaseSession & { name?: string; videoUrl?: string }
 
 type SessionRow = {
   id: string
   user_id: string
+  name: string | null
   date: string
   start_time: string | null
   end_time: string | null
   notes: string | null
   location_name: string | null
+  video_url: string | null
 }
 
 type SetRow = {
@@ -55,7 +60,7 @@ export const workoutDetailsQueries = {
     const db = queryClient(supabase)
     const { data: sessionsData, error: sessionsError } = await db
       .from<SessionRow>('workout_sessions')
-      .select('id, user_id, date, start_time, end_time, notes, location_name')
+      .select('id, user_id, name, date, start_time, end_time, notes, location_name, video_url')
       .eq('date', date)
       .order('start_time', { ascending: true })
 
@@ -108,6 +113,8 @@ export const workoutDetailsQueries = {
       return {
         id: session.id,
         userId: session.user_id,
+        name: session.name ?? undefined,
+        videoUrl: session.video_url ?? undefined,
         date: session.date,
         duration: computeDurationMinutes(session.start_time, session.end_time),
         notes: session.notes ?? undefined,

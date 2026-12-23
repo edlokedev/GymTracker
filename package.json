@@ -41,6 +41,7 @@
 	},
 	"devDependencies": {
 		"@biomejs/biome": "^2.6.10",
+		"@electric-sql/pglite": "^0.6.3",
 		"@tanstack/react-devtools": "^0.10.15",
 		"@tanstack/react-router-devtools": "1.167.5",
 		"@testing-library/dom": "^10.4.2",

@@ -22,6 +22,7 @@ import { Route as ApiExerciseFavoritesRouteImport } from './routes/api.exercise-
 import { Route as ApiMuscleGroupsRouteImport } from './routes/api.muscle-groups'
 import { Route as ApiNextWorkoutRouteImport } from './routes/api.next-workout'
 import { Route as ApiProgressRouteImport } from './routes/api.progress'
+import { Route as ApiVideoLinksRouteImport } from './routes/api.video-links'
 import { Route as ApiWorkoutDetailsRouteImport } from './routes/api.workout-details'
 import { Route as ApiWorkoutLocationsRouteImport } from './routes/api.workout-locations'
 import { Route as ApiWorkoutSessionsRouteImport } from './routes/api.workout-sessions'
@@ -99,6 +100,11 @@ const ApiNextWorkoutRoute = ApiNextWorkoutRouteImport.update({
 const ApiProgressRoute = ApiProgressRouteImport.update({
   id: '/api/progress',
   path: '/api/progress',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiVideoLinksRoute = ApiVideoLinksRouteImport.update({
+  id: '/api/video-links',
+  path: '/api/video-links',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiWorkoutDetailsRoute = ApiWorkoutDetailsRouteImport.update({
@@ -181,6 +187,7 @@ export interface FileRoutesByFullPath {
   '/api/muscle-groups': typeof ApiMuscleGroupsRoute
   '/api/next-workout': typeof ApiNextWorkoutRoute
   '/api/progress': typeof ApiProgressRoute
+  '/api/video-links': typeof ApiVideoLinksRoute
   '/api/workout-details': typeof ApiWorkoutDetailsRoute
   '/api/workout-locations': typeof ApiWorkoutLocationsRoute
   '/api/workout-sessions': typeof ApiWorkoutSessionsRoute
@@ -208,6 +215,7 @@ export interface FileRoutesByTo {
   '/api/muscle-groups': typeof ApiMuscleGroupsRoute
   '/api/next-workout': typeof ApiNextWorkoutRoute
   '/api/progress': typeof ApiProgressRoute
+  '/api/video-links': typeof ApiVideoLinksRoute
   '/api/workout-details': typeof ApiWorkoutDetailsRoute
   '/api/workout-locations': typeof ApiWorkoutLocationsRoute
   '/api/workout-sessions': typeof ApiWorkoutSessionsRoute
@@ -237,6 +245,7 @@ export interface FileRoutesById {
   '/api/muscle-groups': typeof ApiMuscleGroupsRoute
   '/api/next-workout': typeof ApiNextWorkoutRoute
   '/api/progress': typeof ApiProgressRoute
+  '/api/video-links': typeof ApiVideoLinksRoute
   '/api/workout-details': typeof ApiWorkoutDetailsRoute
   '/api/workout-locations': typeof ApiWorkoutLocationsRoute
   '/api/workout-sessions': typeof ApiWorkoutSessionsRoute
@@ -267,6 +276,7 @@ export interface FileRouteTypes {
     | '/api/muscle-groups'
     | '/api/next-workout'
     | '/api/progress'
+    | '/api/video-links'
     | '/api/workout-details'
     | '/api/workout-locations'
     | '/api/workout-sessions'
@@ -294,6 +304,7 @@ export interface FileRouteTypes {
     | '/api/muscle-groups'
     | '/api/next-workout'
     | '/api/progress'
+    | '/api/video-links'
     | '/api/workout-details'
     | '/api/workout-locations'
     | '/api/workout-sessions'
@@ -322,6 +333,7 @@ export interface FileRouteTypes {
     | '/api/muscle-groups'
     | '/api/next-workout'
     | '/api/progress'
+    | '/api/video-links'
     | '/api/workout-details'
     | '/api/workout-locations'
     | '/api/workout-sessions'
@@ -351,6 +363,7 @@ export interface RootRouteChildren {
   ApiMuscleGroupsRoute: typeof ApiMuscleGroupsRoute
   ApiNextWorkoutRoute: typeof ApiNextWorkoutRoute
   ApiProgressRoute: typeof ApiProgressRoute
+  ApiVideoLinksRoute: typeof ApiVideoLinksRoute
   ApiWorkoutDetailsRoute: typeof ApiWorkoutDetailsRoute
   ApiWorkoutLocationsRoute: typeof ApiWorkoutLocationsRoute
   ApiWorkoutSessionsRoute: typeof ApiWorkoutSessionsRoute
@@ -454,6 +467,13 @@ declare module '@tanstack/react-router' {
       path: '/api/progress'
       fullPath: '/api/progress'
       preLoaderRoute: typeof ApiProgressRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/video-links': {
+      id: '/api/video-links'
+      path: '/api/video-links'
+      fullPath: '/api/video-links'
+      preLoaderRoute: typeof ApiVideoLinksRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/workout-details': {
@@ -580,6 +600,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiMuscleGroupsRoute: ApiMuscleGroupsRoute,
   ApiNextWorkoutRoute: ApiNextWorkoutRoute,
   ApiProgressRoute: ApiProgressRoute,
+  ApiVideoLinksRoute: ApiVideoLinksRoute,
   ApiWorkoutDetailsRoute: ApiWorkoutDetailsRoute,
   ApiWorkoutLocationsRoute: ApiWorkoutLocationsRoute,
   ApiWorkoutSessionsRoute: ApiWorkoutSessionsRoute,

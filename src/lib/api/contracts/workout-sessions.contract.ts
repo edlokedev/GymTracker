@@ -13,6 +13,7 @@ const workoutSession = z.object({
   end_time: z.string().optional(),
   notes: z.string().optional(),
   location_name: z.string().optional(),
+  video_url: z.string().nullable(),
   created_at: z.string(),
   updated_at: z.string(),
 })
@@ -77,6 +78,8 @@ const createSessionInput = z
     start_time: z.string().optional(),
     end_time: z.string().optional(),
     location_name: z.string().trim().min(1).max(100).optional(),
+    // Marks a Video Workout; the server derives `date` from start_time.
+    video_url: z.string().optional(),
   })
   .strict()
 
@@ -89,6 +92,8 @@ const updateSessionInput = z
     start_time: z.string().optional(),
     end_time: z.string().optional(),
     location_name: z.string().trim().min(1).max(100).nullable().optional(),
+    // A link may change to another valid link; null/"" are rejected (409).
+    video_url: z.string().nullable().optional(),
   })
   .strict()
 
