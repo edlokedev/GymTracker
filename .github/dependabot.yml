@@ -22,7 +22,7 @@ updates:
         update-types: ["minor", "patch"]
         # Linter/formatter bumps add rules that can fail CI; keep them in their
         # own PR so they never block the rest of the group.
-        exclude-patterns: ["@biomejs/*"]
+        exclude-patterns: ["@biomejs/*", "@tanstack/*"]
     commit-message:
       prefix: "chore(deps)"
 
