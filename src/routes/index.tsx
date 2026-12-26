@@ -98,7 +98,7 @@ function HomePage() {
           {activeTab === 'calendar' ? (
             <CalendarDashboardContent calendar={calendar} user={user} />
           ) : (
-            <WorkoutDashboard showOverview={false} className="bg-transparent" />
+            <WorkoutDashboard className="bg-transparent" />
           )}
         </div>
       </div>

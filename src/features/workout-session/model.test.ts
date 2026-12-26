@@ -5,7 +5,6 @@ import {
   addExerciseToWorkout,
   getActiveExerciseId,
   getNextActiveExerciseId,
-  getNextSetDefaultsFromPreviousSet,
   getNextSetNumber,
   getSessionDuration,
   getTotalSets,
@@ -174,23 +173,5 @@ describe('workout session model', () => {
     ])
     // untouched group stays as-is
     expect(result[1]).toBe(exercises[1])
-  })
-
-  it('derives next set defaults from the previous set without notes', () => {
-    expect(
-      getNextSetDefaultsFromPreviousSet({
-        ...makeSet('set-1', 1, 100, 8),
-        rest_time: 90,
-        notes: 'do not copy',
-      }),
-    ).toEqual({
-      reps: 8,
-      weight: 100,
-      rest_time: 90,
-      duration_seconds: undefined,
-      distance_km: undefined,
-      incline: undefined,
-      speed_kmh: undefined,
-    })
   })
 })

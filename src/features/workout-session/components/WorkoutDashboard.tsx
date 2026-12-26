@@ -10,11 +10,6 @@ import { useAuth } from '@/lib/auth'
 import type { CalendarState } from '@/lib/types/calendar'
 import type { NextWorkoutRecommendation } from '@/lib/types/database'
 
-interface WorkoutDashboardProps {
-  className?: string
-  showOverview?: boolean
-}
-
 type WorkoutHistoryState = ReturnType<typeof useWorkoutHistory>
 type DashboardSummaryStats = CalendarState['summaryStats']
 
@@ -54,39 +49,19 @@ export function WorkoutDashboardOverview({
   )
 }
 
-export default function WorkoutDashboard({
-  className = '',
-  showOverview = true,
-}: WorkoutDashboardProps) {
+export default function WorkoutDashboard({ className = '' }: { className?: string }) {
   const { user } = useAuth()
   const history = useWorkoutHistory({
     userId: user?.id,
     mode: 'recent',
     limit: 5,
   })
-  const timeSinceLastWorkout = useMemo(
-    () => getTimeSinceLastWorkout(history.lastWorkoutDate),
-    [history.lastWorkoutDate],
-  )
 
   if (history.isLoading) {
     return (
-      <div
-        className={`${showOverview ? 'min-h-screen bg-gray-50 dark:bg-gray-900' : ''} ${className}`}
-      >
-        <div className={showOverview ? 'mx-auto max-w-7xl px-4 py-8' : 'mx-auto max-w-7xl p-0'}>
+      <div className={className}>
+        <div className="mx-auto max-w-7xl p-0">
           <div className="animate-pulse">
-            {showOverview && (
-              <>
-                <div className="mb-4 h-8 w-1/4 rounded bg-gray-200 dark:bg-gray-700" />
-                <div className="mb-8 h-4 w-1/2 rounded bg-gray-200 dark:bg-gray-700" />
-                <div className="mb-8 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-                  {[1, 2, 3].map((item) => (
-                    <div key={item} className="h-48 rounded-lg bg-gray-200 dark:bg-gray-700" />
-                  ))}
-                </div>
-              </>
-            )}
             <div className="h-48 rounded-lg bg-gray-200 dark:bg-gray-700" />
           </div>
         </div>
@@ -95,19 +70,8 @@ export default function WorkoutDashboard({
   }
 
   return (
-    <div
-      className={`${showOverview ? 'min-h-screen bg-gray-50 dark:bg-gray-900' : ''} ${className}`}
-    >
-      <div className={showOverview ? 'mx-auto max-w-7xl px-4 py-8' : 'mx-auto max-w-7xl p-0'}>
-        {showOverview && (
-          <WorkoutDashboardOverviewContent
-            className="mb-8"
-            userLabel={user?.name || user?.email || 'Athlete'}
-            history={history}
-            timeSinceLastWorkout={timeSinceLastWorkout ?? ''}
-          />
-        )}
-
+    <div className={className}>
+      <div className="mx-auto max-w-7xl p-0">
         <div className="rounded-xl bg-white p-6 shadow-lg dark:bg-gray-800">
           <div className="mb-6 flex items-center justify-between">
             <h2 className="font-semibold text-gray-900 text-xl dark:text-white">Recent Workouts</h2>
@@ -200,11 +164,6 @@ function WorkoutDashboardOverviewContent({
 
     if (recommendation.type === 'template' && recommendation.templateId) {
       navigate({ to: '/workout', search: { templateId: recommendation.templateId } })
-      return
-    }
-
-    if (recommendation.type === 'repeat-last' && recommendation.sessionId) {
-      navigate({ to: '/workout' })
       return
     }
 

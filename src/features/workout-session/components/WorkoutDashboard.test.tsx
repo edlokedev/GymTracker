@@ -48,13 +48,9 @@ describe('home Log video workout control', () => {
     expect(screen.getByRole('dialog').textContent).toBe('form:create')
   })
 
-  it('is absent when the dashboard renders without the overview', () => {
-    renderWithQuery(<WorkoutDashboard showOverview={false} />)
-    expect(screen.queryByRole('button', { name: /log video workout/i })).toBeNull()
-  })
-
-  it('appears exactly once when the dashboard renders the overview', () => {
+  it('is absent from the history tab, which lists recent workouts', () => {
     renderWithQuery(<WorkoutDashboard />)
-    expect(screen.getAllByRole('button', { name: /log video workout/i })).toHaveLength(1)
+    expect(screen.getAllByText('history list')).toHaveLength(1)
+    expect(screen.queryByRole('button', { name: /log video workout/i })).toBeNull()
   })
 })

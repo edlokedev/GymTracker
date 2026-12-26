@@ -178,6 +178,21 @@ export const formatDisplayDate = (date: Date | string): string => {
 }
 
 /**
+ * Long label for a workout's date, e.g. "Sunday, May 10, 2026".
+ * A string is a calendar day (`YYYY-MM-DD`), so parse it as a LOCAL day:
+ * `new Date("YYYY-MM-DD")` parses UTC midnight and renders shifted by offset.
+ */
+export function formatWorkoutDate(date: string | Date): string {
+  const d = typeof date === 'string' ? parseCalendarDate(date) : date
+  return d.toLocaleDateString('en-US', {
+    weekday: 'long',
+    year: 'numeric',
+    month: 'long',
+    day: 'numeric',
+  })
+}
+
+/**
  * Check if a date is today
  * @param date - Date to check
  * @returns True if date is today

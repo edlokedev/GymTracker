@@ -135,7 +135,7 @@ export interface WorkoutTemplateWithExercises extends WorkoutTemplate {
   }[]
 }
 
-export type NextWorkoutRecommendationType = 'template' | 'repeat-last' | 'starter' | 'empty'
+export type NextWorkoutRecommendationType = 'template' | 'starter'
 
 export interface NextWorkoutRecommendation {
   type: NextWorkoutRecommendationType
@@ -143,7 +143,6 @@ export interface NextWorkoutRecommendation {
   reason: string
   ctaLabel: string
   templateId?: string
-  sessionId?: string
 }
 
 export interface NextWorkoutResponse {

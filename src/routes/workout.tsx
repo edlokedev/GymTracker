@@ -93,8 +93,6 @@ export function WorkoutPage() {
     setCurrentSession(session)
   }
 
-  const handleSessionComplete = (_session: WorkoutSession) => {}
-
   // Leaving a Video Workout (save, delete, back) must not keep its id in the URL.
   const handleLeaveToHistory = () => {
     void navigate({ to: '/history', replace: true })
@@ -127,7 +125,6 @@ export function WorkoutPage() {
           onVideoWorkoutViewChange={setIsVideoWorkoutView}
           initialTemplateId={isStartingTemplate ? templateId : undefined}
           onSessionSave={handleSessionSave}
-          onSessionComplete={handleSessionComplete}
         />
       </div>
     </div>
