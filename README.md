@@ -26,4 +26,3 @@ SERVER_PRESET=vercel bun run build
 - [CLAUDE.md](CLAUDE.md): project rules and source layout
 - [CONTEXT.md](CONTEXT.md): domain language
 - [docs/adrs/](docs/adrs/): decisions
-- [docs/deployment/vercel.md](docs/deployment/vercel.md): deployment

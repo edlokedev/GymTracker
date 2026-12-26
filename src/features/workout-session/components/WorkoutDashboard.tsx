@@ -19,7 +19,7 @@ export function WorkoutDashboardOverview({
   isSummaryLoading = false,
 }: {
   className?: string
-  summaryStats?: DashboardSummaryStats
+  summaryStats: DashboardSummaryStats
   isSummaryLoading?: boolean
 }) {
   const { user } = useAuth()
@@ -146,14 +146,14 @@ function WorkoutDashboardOverviewContent({
   userLabel: string
   history: WorkoutHistoryState
   timeSinceLastWorkout: string
-  summaryStats?: DashboardSummaryStats
+  summaryStats: DashboardSummaryStats
   isSummaryLoading?: boolean
 }) {
   const navigate = useNavigate()
   const nextWorkout = useNextWorkout()
-  const totalWorkouts = summaryStats?.totalWorkouts ?? history.sessions.length
-  const currentStreak = summaryStats?.currentStreak ?? 0
-  const workoutsThisMonth = summaryStats?.workoutsThisMonth ?? 0
+  const totalWorkouts = summaryStats.totalWorkouts
+  const currentStreak = summaryStats.currentStreak
+  const workoutsThisMonth = summaryStats.workoutsThisMonth
 
   const startRecommendedWorkout = async () => {
     const recommendation = nextWorkout.recommendation

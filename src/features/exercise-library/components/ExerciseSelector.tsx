@@ -7,18 +7,6 @@ import CustomExerciseForm from './CustomExerciseForm'
 import ExerciseSelectorModal from './ExerciseSelectorModal'
 import { EmptyExerciseSelector, SelectedExercisePanel } from './ExerciseSelectorPanel'
 
-export interface RecentExerciseQuickPick {
-  exercise: ExerciseWithParsedFields
-  lastUsedAt?: string
-  useCount?: number
-}
-
-export interface SuggestedExerciseQuickPick {
-  exercise: ExerciseWithParsedFields
-  score?: number
-  reasons?: string[]
-}
-
 interface ExerciseSelectorProps {
   onSelectExercise: (exercise: ExerciseWithParsedFields) => void
   selectedExercise?: ExerciseWithParsedFields | null

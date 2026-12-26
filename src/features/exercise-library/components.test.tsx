@@ -8,6 +8,7 @@ import { MobileFilterDrawer } from './components/ExerciseBrowserFilters'
 import ExerciseCard from './components/ExerciseCard'
 import { ExerciseHistory } from './components/ExerciseHistory'
 import ExerciseSelector from './components/ExerciseSelector'
+import type { RecentExerciseItem, SuggestedExerciseItem } from './model'
 
 const navigateMock = vi.hoisted(() => vi.fn())
 
@@ -53,13 +54,6 @@ function renderWithQuery(ui: ReactElement) {
   return render(ui, { wrapper })
 }
 
-interface QuickPickItem {
-  exercise: ExerciseWithParsedFields
-  lastUsedAt?: string
-  useCount?: number
-  reasons?: string[]
-}
-
 // Catalog endpoints plus the signed-in user's quick picks. Un-favouriting drops
 // the exercise from the list the server returns next, as the real API does.
 function mockExerciseLibraryFetch({
@@ -68,8 +62,8 @@ function mockExerciseLibraryFetch({
   suggested = [],
 }: {
   favorites?: ExerciseWithParsedFields[]
-  recent?: QuickPickItem[]
-  suggested?: QuickPickItem[]
+  recent?: RecentExerciseItem[]
+  suggested?: SuggestedExerciseItem[]
 } = {}) {
   const exercise = makeExercise('bench-press', 'bench press')
   let storedFavorites = favorites
@@ -338,9 +332,13 @@ describe('Exercise Library components', () => {
     authUser.current = { id: 'user-1' }
     mockExerciseLibraryFetch({
       recent: [
-        { exercise: makeExercise('recent-1', 'recent one'), useCount: 4 },
-        { exercise: makeExercise('recent-2', 'recent two'), useCount: 3 },
-        { exercise: makeExercise('recent-3', 'recent three'), useCount: 2 },
+        { exercise: makeExercise('recent-1', 'recent one'), useCount: 4, lastUsedAt: '2026-08-24' },
+        { exercise: makeExercise('recent-2', 'recent two'), useCount: 3, lastUsedAt: '2026-08-23' },
+        {
+          exercise: makeExercise('recent-3', 'recent three'),
+          useCount: 2,
+          lastUsedAt: '2026-08-22',
+        },
         {
           exercise: makeExercise('recent-4', 'recent four'),
           useCount: 1,
@@ -368,11 +366,12 @@ describe('Exercise Library components', () => {
       suggested: [
         {
           exercise: makeExercise('suggest-1', 'suggest one'),
+          score: 4,
           reasons: ['same muscle', 'same equipment'],
         },
-        { exercise: makeExercise('suggest-2', 'suggest two') },
-        { exercise: makeExercise('suggest-3', 'suggest three') },
-        { exercise: makeExercise('suggest-4', 'suggest four') },
+        { exercise: makeExercise('suggest-2', 'suggest two'), score: 3, reasons: [] },
+        { exercise: makeExercise('suggest-3', 'suggest three'), score: 2, reasons: [] },
+        { exercise: makeExercise('suggest-4', 'suggest four'), score: 1, reasons: [] },
       ],
     })
 

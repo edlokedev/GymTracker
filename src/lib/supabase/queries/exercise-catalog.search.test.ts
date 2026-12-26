@@ -23,7 +23,6 @@ function exercise(name: string, primary: string[], secondary: string[] = []) {
     updated_at: '',
     exercise_categories: { name: 'Strength' },
     search_text: `${name} ${json(primary)} ${json(secondary)}`.toLowerCase(),
-    primary_muscles_text: json(primary).toLowerCase(),
   }
 }
 

@@ -28,13 +28,23 @@ vi.mock('@/features/video-workout/components/VideoWorkoutForm', () => ({
     open ? <div role="dialog">form:{mode}</div> : null,
 }))
 
+const summaryStats = {
+  totalWorkouts: 3,
+  totalVolume: 0,
+  averageWorkoutsPerWeek: 1,
+  longestStreak: 2,
+  currentStreak: 1,
+  lastWorkoutDate: null,
+  workoutsThisMonth: 3,
+}
+
 const renderWithQuery = (ui: ReactNode) => render(ui, { wrapper: createQueryWrapper().wrapper })
 
 describe('home Log video workout control', () => {
   afterEach(cleanup)
 
   it('is a full-width row in the overview that opens the form in create mode', () => {
-    renderWithQuery(<WorkoutDashboardOverview />)
+    renderWithQuery(<WorkoutDashboardOverview summaryStats={summaryStats} />)
     const button = screen.getByRole('button', { name: /log video workout/i })
     expect(button.className).toContain('w-full')
     // Sits below the Start Workout / Exercises grid, not inside it.
