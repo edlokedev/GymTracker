@@ -1,5 +1,5 @@
 import type { WorkoutSessionWithSets, WorkoutSet } from '@/lib/types/calendar'
-import { parseCalendarDate } from '@/lib/utils/calendar'
+import { formatWorkoutDate, parseCalendarDate } from '@/lib/utils/calendar'
 import { formatExerciseName } from '@/lib/utils/text'
 
 export type WorkoutDetailWorkout = Omit<
@@ -25,15 +25,6 @@ export interface WorkoutSetMetricColumn {
   label: string
 }
 
-export function formatWorkoutDetailDate(date: Date): string {
-  return date.toLocaleDateString('en-US', {
-    weekday: 'long',
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric',
-  })
-}
-
 export function formatWorkoutSummaryDate(date: string | Date): string {
   const d = typeof date === 'string' ? parseCalendarDate(date) : date
   return d.toLocaleDateString('en-US')
@@ -51,10 +42,6 @@ export function formatWorkoutDuration(minutes?: number): string {
 
 export function calculateWorkoutVolume(sets: WorkoutSet[]): number {
   return sets.reduce((total, set) => total + set.weight * set.reps, 0)
-}
-
-export function calculateSetVolume(set: WorkoutSet): number {
-  return set.weight * set.reps
 }
 
 function formatSetDuration(seconds: number): string {
@@ -130,5 +117,5 @@ export function getWorkoutDetailLabel(workout: WorkoutDetailWorkout | null | und
   const workoutName = workout.name?.trim()
   if (workoutName) return workoutName
 
-  return `workout from ${formatWorkoutDetailDate(parseCalendarDate(workout.date))}`
+  return `workout from ${formatWorkoutDate(workout.date)}`
 }

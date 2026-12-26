@@ -1,16 +1,4 @@
 import dayjs from 'dayjs'
-import isSameOrAfter from 'dayjs/plugin/isSameOrAfter.js'
-import isSameOrBefore from 'dayjs/plugin/isSameOrBefore.js'
-import relativeTime from 'dayjs/plugin/relativeTime.js'
-import timezone from 'dayjs/plugin/timezone.js'
-import utc from 'dayjs/plugin/utc.js'
-
-// Configure Day.js plugins (required plugins for ilamy Calendar + additional needed plugins)
-dayjs.extend(isSameOrAfter)
-dayjs.extend(isSameOrBefore)
-dayjs.extend(timezone)
-dayjs.extend(utc)
-dayjs.extend(relativeTime)
 
 /**
  * The user's LOCAL calendar day as `YYYY-MM-DD`.
@@ -190,12 +178,18 @@ export const formatDisplayDate = (date: Date | string): string => {
 }
 
 /**
- * Get relative time string
- * @param date - Date to get relative time for
- * @returns Relative time string (e.g., "2 days ago")
+ * Long label for a workout's date, e.g. "Sunday, May 10, 2026".
+ * A string is a calendar day (`YYYY-MM-DD`), so parse it as a LOCAL day:
+ * `new Date("YYYY-MM-DD")` parses UTC midnight and renders shifted by offset.
  */
-export const getRelativeTime = (date: Date | string): string => {
-  return dayjs(date).fromNow()
+export function formatWorkoutDate(date: string | Date): string {
+  const d = typeof date === 'string' ? parseCalendarDate(date) : date
+  return d.toLocaleDateString('en-US', {
+    weekday: 'long',
+    year: 'numeric',
+    month: 'long',
+    day: 'numeric',
+  })
 }
 
 /**
@@ -205,15 +199,6 @@ export const getRelativeTime = (date: Date | string): string => {
  */
 export const isToday = (date: Date | string): boolean => {
   return dayjs(date).isSame(dayjs(), 'day')
-}
-
-/**
- * Check if a date is in the current month
- * @param date - Date to check
- * @returns True if date is in current month
- */
-export const isCurrentMonth = (date: Date | string): boolean => {
-  return dayjs(date).isSame(dayjs(), 'month')
 }
 
 export { dayjs }

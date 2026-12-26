@@ -11,7 +11,6 @@ export const exercisesSearchContract = defineContract({
         category_id: z.string().optional(),
         equipment: z.string().optional(),
         muscle_group: z.string().optional(),
-        level: z.string().optional(),
         limit: z.string().optional(),
         offset: z.string().optional(),
       }),

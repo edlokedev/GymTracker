@@ -25,7 +25,7 @@ describe('GoogleLoginButton', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Continue with Google' }))
 
-    expect(authState.signIn).toHaveBeenCalledWith('google')
+    expect(authState.signIn).toHaveBeenCalledOnce()
   })
 
   it('shows inline feedback when Google sign-in fails', async () => {

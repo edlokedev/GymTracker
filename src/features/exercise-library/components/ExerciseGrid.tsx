@@ -10,8 +10,7 @@ interface ExerciseGridProps {
   hasMore?: boolean
   onSelectExercise: (exercise: ExerciseWithParsedFields) => void
   onLoadMore?: () => void
-  // Favourite-star wiring. When onToggleFavorite is absent no star renders and
-  // behaviour is unchanged for other callers (e.g. the in-workout picker).
+  // Favourite-star wiring. When onToggleFavorite is absent no star renders.
   favoriteExerciseIds?: Set<string>
   onToggleFavorite?: (exercise: ExerciseWithParsedFields) => void
   togglingFavoriteId?: string | null

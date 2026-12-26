@@ -698,8 +698,7 @@ describe('WorkoutSessionManager', () => {
     )
   })
 
-  it('confirms workout deletion before calling the delete callback', async () => {
-    const onSessionDelete = vi.fn()
+  it('confirms workout deletion, then sends the delete and returns to a new workout', async () => {
     const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input)
 
@@ -718,18 +717,22 @@ describe('WorkoutSessionManager', () => {
     })
     vi.stubGlobal('fetch', fetchMock)
 
-    renderManager(
-      <WorkoutSessionManager existingSession={makeSession()} onSessionDelete={onSessionDelete} />,
-    )
+    renderManager(<WorkoutSessionManager existingSession={makeSession()} />)
 
     // Delete stays hidden until the opened session's detail has loaded.
     fireEvent.click(await screen.findByLabelText('Delete workout'))
     await waitFor(() =>
       expect(screen.getByText(/permanently remove the workout/i)).toBeInTheDocument(),
     )
+    expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'DELETE')).toBe(false)
     fireEvent.click(screen.getByRole('button', { name: 'Delete Workout' }))
 
-    await waitFor(() => expect(onSessionDelete).toHaveBeenCalledWith('session-1'))
+    await waitFor(() =>
+      expect(fetchMock).toHaveBeenCalledWith('/api/workout-sessions?id=session-1', {
+        method: 'DELETE',
+      }),
+    )
+    await waitFor(() => expect(screen.queryByLabelText('Delete workout')).not.toBeInTheDocument())
   })
 
   it('shows a busy confirm button while an exercise change is in flight', async () => {

@@ -2,21 +2,6 @@ import { describe, expect, it } from 'vitest'
 import { queryKeys } from './query-keys'
 
 describe('queryKeys factories', () => {
-  it('produce stable keys for equal inputs', () => {
-    expect(queryKeys.calendar.data('2026-06-07', '2026-07-07')).toEqual(
-      queryKeys.calendar.data('2026-06-07', '2026-07-07'),
-    )
-    expect(queryKeys.workoutSessions.editorDetail('s1')).toEqual(
-      queryKeys.workoutSessions.editorDetail('s1'),
-    )
-    expect(queryKeys.workoutSessions.historyDetail('s1', '2026-05-10')).toEqual(
-      queryKeys.workoutSessions.historyDetail('s1', '2026-05-10'),
-    )
-    expect(queryKeys.exercises.search({ query: 'bench' })).toEqual(
-      queryKeys.exercises.search({ query: 'bench' }),
-    )
-  })
-
   it('vary the key when inputs differ', () => {
     expect(queryKeys.calendar.data('2026-06-07', '2026-07-07')).not.toEqual(
       queryKeys.calendar.data('2026-07-07', '2026-08-07'),

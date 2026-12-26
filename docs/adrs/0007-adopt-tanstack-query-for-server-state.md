@@ -132,6 +132,7 @@ in-flight editing** — per-keystroke set entry never enters the cache.
   (`['workout-sessions','editor-detail',id]`; the history/calendar detail uses
   `['workout-sessions','history-detail',id,date]` — split 2026-12-17, issue #0028); last-performance prefill flows through
   `queryClient.fetchQuery(workoutSetHistoryOptions(exerciseId))`
+  (merged into `exerciseHistoryOptions` 2026-12-27)
   (`['workout-sets','history',exerciseId]`). Local editing state is *seeded* from
   the bootstrap query (guarded by a once-per-requested-id ref plus a
   `userEditedExercisesRef` so a late seed never stomps an in-flight edit).

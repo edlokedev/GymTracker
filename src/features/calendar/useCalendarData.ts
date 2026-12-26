@@ -4,14 +4,14 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { CalendarState, WorkoutSessionWithSets } from '@/lib/types/calendar'
 import { getRolling30DayRange } from '@/lib/utils/calendar'
 import { calendarDataOptions, workoutDayOptions } from './client'
-import { emptyCalendarSummary, toWorkoutEvents } from './model'
+import { emptyCalendarSummary } from './model'
 
 /**
  * Calendar server state via TanStack Query (ADR-0007, Phase 1).
  *
  * Local state owns only navigation/UI: the anchor `currentDate` (which derives
- * the rolling window), the selected date, modal open/closed, view mode, and an
- * optional location override applied after an inline edit. All server reads are
+ * the rolling window), the selected date, modal open/closed, and an optional
+ * location override applied after an inline edit. All server reads are
  * `useQuery`:
  *   - calendar window  → `calendarDataOptions(currentDate)`
  *   - day drill-down   → `workoutDayOptions(selectedDate)` (enabled with modal)
@@ -27,7 +27,6 @@ export const useCalendarData = (userId: string) => {
   const [currentDate, setCurrentDate] = useState<Date>(() => new Date())
   const [selectedDate, setSelectedDate] = useState<Date | null>(null)
   const [isModalOpen, setIsModalOpen] = useState(false)
-  const [calendarView, setCalendarView] = useState<CalendarState['calendarView']>('rolling')
   const [selectedSessionId, setSelectedSessionId] = useState<string | null>(null)
   // Optimistic locations by session id; cleared whenever the day data updates.
   const [locationOverrides, setLocationOverrides] = useState<Record<string, string | null>>({})
@@ -84,7 +83,6 @@ export const useCalendarData = (userId: string) => {
     isLoading,
     error,
     isModalOpen,
-    calendarView,
     summaryStats,
   }
 
@@ -131,21 +129,13 @@ export const useCalendarData = (userId: string) => {
       void calendarQuery.refetch()
     }, [calendarQuery]),
 
-    setCalendarView: useCallback((view: CalendarState['calendarView']) => {
-      setCalendarView(view)
-    }, []),
-
     updateSessionLocation: useCallback((sessionId: string, locationName: string | null) => {
       setLocationOverrides((current) => ({ ...current, [sessionId]: locationName }))
     }, []),
   }
 
-  const workoutEvents = useMemo(() => toWorkoutEvents(workoutData), [workoutData])
-
   return {
     state,
     actions,
-    workoutEvents,
-    refetchCalendar: calendarQuery.refetch,
   }
 }

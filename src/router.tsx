@@ -1,5 +1,5 @@
 import { QueryClient } from '@tanstack/react-query'
-import { createRouter as createTanstackRouter } from '@tanstack/react-router'
+import { createRouter } from '@tanstack/react-router'
 import { setupRouterSsrQueryIntegration } from '@tanstack/react-router-ssr-query'
 
 // Import the generated route tree
@@ -53,13 +53,9 @@ function stringifySearch(search: Record<string, unknown>): string {
   return searchString ? `?${searchString}` : ''
 }
 
-// Create a new router instance.
-//
-// TanStack Start 1.131+ generates a virtual server entry that imports
-// `createRouter` from this file by name. We export both `createRouter` (the
-// name TanStack Start expects) and `getRouter` (the legacy name still used by
-// existing call sites) so the rename is non-breaking.
-export const createRouter = () => {
+// Create a new router instance. TanStack Start's generated entries import
+// `getRouter` from this file by name.
+export const getRouter = () => {
   // One QueryClient per router instance (per request under SSR). App-wide
   // defaults per ADR-0007: 30s staleTime (single-user gym data — aggressive
   // refetch buys nothing) and a single retry.
@@ -69,7 +65,7 @@ export const createRouter = () => {
     },
   })
 
-  const router = createTanstackRouter({
+  const router = createRouter({
     routeTree,
     context: { queryClient },
     scrollRestoration: true,
@@ -90,8 +86,6 @@ export const createRouter = () => {
 
   return router
 }
-
-export const getRouter = createRouter
 
 // Register the router instance for type safety
 declare module '@tanstack/react-router' {

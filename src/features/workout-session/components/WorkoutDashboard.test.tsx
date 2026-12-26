@@ -28,13 +28,23 @@ vi.mock('@/features/video-workout/components/VideoWorkoutForm', () => ({
     open ? <div role="dialog">form:{mode}</div> : null,
 }))
 
+const summaryStats = {
+  totalWorkouts: 3,
+  totalVolume: 0,
+  averageWorkoutsPerWeek: 1,
+  longestStreak: 2,
+  currentStreak: 1,
+  lastWorkoutDate: null,
+  workoutsThisMonth: 3,
+}
+
 const renderWithQuery = (ui: ReactNode) => render(ui, { wrapper: createQueryWrapper().wrapper })
 
 describe('home Log video workout control', () => {
   afterEach(cleanup)
 
   it('is a full-width row in the overview that opens the form in create mode', () => {
-    renderWithQuery(<WorkoutDashboardOverview />)
+    renderWithQuery(<WorkoutDashboardOverview summaryStats={summaryStats} />)
     const button = screen.getByRole('button', { name: /log video workout/i })
     expect(button.className).toContain('w-full')
     // Sits below the Start Workout / Exercises grid, not inside it.
@@ -48,13 +58,9 @@ describe('home Log video workout control', () => {
     expect(screen.getByRole('dialog').textContent).toBe('form:create')
   })
 
-  it('is absent when the dashboard renders without the overview', () => {
-    renderWithQuery(<WorkoutDashboard showOverview={false} />)
-    expect(screen.queryByRole('button', { name: /log video workout/i })).toBeNull()
-  })
-
-  it('appears exactly once when the dashboard renders the overview', () => {
+  it('is absent from the history tab, which lists recent workouts', () => {
     renderWithQuery(<WorkoutDashboard />)
-    expect(screen.getAllByRole('button', { name: /log video workout/i })).toHaveLength(1)
+    expect(screen.getAllByText('history list')).toHaveLength(1)
+    expect(screen.queryByRole('button', { name: /log video workout/i })).toBeNull()
   })
 })

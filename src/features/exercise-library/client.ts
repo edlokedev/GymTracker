@@ -253,6 +253,8 @@ export function suggestedExercisesOptions(options: {
   })
 }
 
+// `limit` is part of the key so the 1-item prefill and the longer history list
+// don't collide.
 export function exerciseHistoryOptions(exerciseId: string, limit = 50) {
   return queryOptions({
     queryKey: [...queryKeys.workoutSets.history(exerciseId), limit] as const,

@@ -3,13 +3,12 @@ import {
   VideoWorkoutForm,
   type VideoWorkoutFormMode,
 } from '@/features/video-workout/components/VideoWorkoutForm'
-import { useAuth } from '@/lib/auth'
+import type { useAuth } from '@/lib/auth'
 import { formatDisplayDate, getLocalCalendarDate, isToday } from '@/lib/utils/calendar'
 import { findWorkoutDayForDate } from '../model'
-import { useCalendarData } from '../useCalendarData'
+import type { useCalendarData } from '../useCalendarData'
 import { RollingCalendarGrid } from './RollingCalendarGrid'
 import { WorkoutDetailModal } from './WorkoutDetailModal'
-import { WorkoutSummaryStats } from './WorkoutSummaryStats'
 
 type CalendarDashboardController = ReturnType<typeof useCalendarData>
 type CalendarDashboardUser = ReturnType<typeof useAuth>['user']
@@ -22,24 +21,12 @@ interface VideoFormState {
   defaultDate?: string
 }
 
-export const CalendarDashboard: React.FC = () => {
-  const { user } = useAuth()
-  const calendar = useCalendarData(user?.id || '')
-
-  return <CalendarDashboardContent calendar={calendar} user={user} />
-}
-
 interface CalendarDashboardContentProps {
   calendar: CalendarDashboardController
   user: CalendarDashboardUser
-  showSummaryStats?: boolean
 }
 
-export function CalendarDashboardContent({
-  calendar,
-  user,
-  showSummaryStats = true,
-}: CalendarDashboardContentProps) {
+export function CalendarDashboardContent({ calendar, user }: CalendarDashboardContentProps) {
   const { state, actions } = calendar
   const [videoForm, setVideoForm] = useState<VideoFormState | null>(null)
 
@@ -93,11 +80,7 @@ export function CalendarDashboardContent({
   }
 
   return (
-    <div
-      className={`mx-auto max-w-7xl space-y-4 sm:space-y-6 ${
-        showSummaryStats ? 'px-4 sm:px-6' : ''
-      }`}
-    >
+    <div className="mx-auto max-w-7xl space-y-4 sm:space-y-6">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4">
         <div>
@@ -115,11 +98,6 @@ export function CalendarDashboardContent({
           {state.isLoading ? 'Loading...' : 'Refresh'}
         </button>
       </div>
-
-      {/* Summary Stats */}
-      {showSummaryStats && (
-        <WorkoutSummaryStats stats={state.summaryStats} isLoading={state.isLoading} />
-      )}
 
       {/* Calendar */}
       <div className="relative overflow-hidden rounded-2xl border border-gray-200/60 bg-gradient-to-br from-white via-blue-50 to-indigo-50 shadow-md dark:border-gray-700/70 dark:from-gray-900 dark:via-blue-950/20 dark:to-indigo-950/30">

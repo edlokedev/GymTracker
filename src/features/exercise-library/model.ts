@@ -119,18 +119,6 @@ export function favoriteIdsFromResult(result: FavoriteExercisesResult): string[]
   )
 }
 
-export function buildExerciseQuickPickLists({
-  favorites,
-  recent,
-  suggested,
-}: ExerciseQuickPickLists): ExerciseQuickPickLists {
-  return {
-    favorites,
-    recent,
-    suggested,
-  }
-}
-
 export function filtersFromRouteSearch(search: ExerciseLibrarySearch): ExerciseLibraryFilters {
   return {
     categoryIds: uniqueValues(search.category_id ?? []),

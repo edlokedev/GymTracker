@@ -8,6 +8,7 @@ import { MobileFilterDrawer } from './components/ExerciseBrowserFilters'
 import ExerciseCard from './components/ExerciseCard'
 import { ExerciseHistory } from './components/ExerciseHistory'
 import ExerciseSelector from './components/ExerciseSelector'
+import type { RecentExerciseItem, SuggestedExerciseItem } from './model'
 
 const navigateMock = vi.hoisted(() => vi.fn())
 
@@ -17,7 +18,7 @@ vi.mock('@tanstack/react-router', () => ({
 
 // ExerciseBrowser and the picker read the authed user (for the Add-exercise
 // affordance); default to signed-out so catalog-rendering tests stay focused,
-// and let the Add-exercise test opt into a signed-in user.
+// and let the Add-exercise and quick-pick tests opt into a signed-in user.
 const authUser = vi.hoisted(() => ({ current: null as { id: string } | null }))
 
 vi.mock('@/lib/auth', () => ({
@@ -53,12 +54,23 @@ function renderWithQuery(ui: ReactElement) {
   return render(ui, { wrapper })
 }
 
-function mockExerciseLibraryFetch() {
+// Catalog endpoints plus the signed-in user's quick picks. Un-favouriting drops
+// the exercise from the list the server returns next, as the real API does.
+function mockExerciseLibraryFetch({
+  favorites = [],
+  recent = [],
+  suggested = [],
+}: {
+  favorites?: ExerciseWithParsedFields[]
+  recent?: RecentExerciseItem[]
+  suggested?: SuggestedExerciseItem[]
+} = {}) {
   const exercise = makeExercise('bench-press', 'bench press')
+  let storedFavorites = favorites
 
   vi.stubGlobal(
     'fetch',
-    vi.fn(async (input: RequestInfo | URL) => {
+    vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input)
 
       if (url === '/api/exercise-categories') {
@@ -73,13 +85,21 @@ function mockExerciseLibraryFetch() {
         return Response.json({ data: ['chest'] })
       }
       if (url === '/api/exercise-favorites') {
-        return Response.json({ success: true, data: { items: [], exerciseIds: [] } })
+        return Response.json({
+          success: true,
+          data: { items: storedFavorites, exerciseIds: storedFavorites.map((item) => item.id) },
+        })
+      }
+      if (url.startsWith('/api/exercise-favorites?') && init?.method === 'DELETE') {
+        const exerciseId = new URL(url, 'http://localhost').searchParams.get('exerciseId')
+        storedFavorites = storedFavorites.filter((item) => item.id !== exerciseId)
+        return Response.json({ success: true, data: { exerciseId, isFavorite: false } })
       }
       if (url.startsWith('/api/exercises/recent')) {
-        return Response.json({ success: true, data: { items: [] } })
+        return Response.json({ success: true, data: { items: recent } })
       }
       if (url.startsWith('/api/exercises/suggested')) {
-        return Response.json({ success: true, data: { items: [] } })
+        return Response.json({ success: true, data: { items: suggested } })
       }
       if (url.startsWith('/api/exercises/search')) {
         return Response.json({
@@ -278,58 +298,62 @@ describe('Exercise Library components', () => {
   })
 
   it('selects a favourite from the Favourites tab; star clicks never select', async () => {
-    mockExerciseLibraryFetch()
+    authUser.current = { id: 'user-1' }
+    mockExerciseLibraryFetch({
+      favorites: [
+        makeExercise('front-squat', 'front squat'),
+        makeExercise('back-squat', 'back squat'),
+      ],
+    })
     const onSelectExercise = vi.fn()
-    const onToggleFavorite = vi.fn()
 
-    renderWithQuery(
-      <ExerciseSelector
-        onSelectExercise={onSelectExercise}
-        onToggleFavorite={onToggleFavorite}
-        favoriteExerciseIds={['front-squat']}
-        favoriteExercises={[makeExercise('front-squat', 'front squat')]}
-      />,
-    )
+    renderWithQuery(<ExerciseSelector onSelectExercise={onSelectExercise} />)
 
     fireEvent.click(screen.getByRole('button', { name: /select an exercise/i }))
     fireEvent.click(screen.getByRole('tab', { name: /favourites/i }))
 
     const panel = document.getElementById('exercise-picker-panel-favorites') as HTMLElement
     fireEvent.click(
-      within(panel).getByRole('button', { name: 'Remove Front Squat from favorites' }),
+      await within(panel).findByRole('button', { name: 'Remove Front Squat from favorites' }),
     )
-    expect(onToggleFavorite).toHaveBeenCalledWith(expect.objectContaining({ id: 'front-squat' }))
+    await waitFor(() => expect(within(panel).queryByText('Front Squat')).toBeNull())
+    expect(globalThis.fetch).toHaveBeenCalledWith(
+      '/api/exercise-favorites?exerciseId=front-squat',
+      expect.objectContaining({ method: 'DELETE' }),
+    )
     expect(onSelectExercise).not.toHaveBeenCalled()
 
-    fireEvent.click(within(panel).getAllByRole('button', { name: /front squat/i })[0])
-    expect(onSelectExercise).toHaveBeenCalledWith(expect.objectContaining({ id: 'front-squat' }))
+    fireEvent.click(within(panel).getAllByRole('button', { name: /back squat/i })[0])
+    expect(onSelectExercise).toHaveBeenCalledWith(expect.objectContaining({ id: 'back-squat' }))
     expect(screen.queryByRole('dialog')).toBeNull()
   })
 
   it('shows the full recent list with use-count meta in the Recent tab', async () => {
-    mockExerciseLibraryFetch()
+    authUser.current = { id: 'user-1' }
+    mockExerciseLibraryFetch({
+      recent: [
+        { exercise: makeExercise('recent-1', 'recent one'), useCount: 4, lastUsedAt: '2026-08-24' },
+        { exercise: makeExercise('recent-2', 'recent two'), useCount: 3, lastUsedAt: '2026-08-23' },
+        {
+          exercise: makeExercise('recent-3', 'recent three'),
+          useCount: 2,
+          lastUsedAt: '2026-08-22',
+        },
+        {
+          exercise: makeExercise('recent-4', 'recent four'),
+          useCount: 1,
+          lastUsedAt: '2026-08-20',
+        },
+      ],
+    })
 
-    renderWithQuery(
-      <ExerciseSelector
-        onSelectExercise={vi.fn()}
-        recentlyUsedExercises={[
-          { exercise: makeExercise('recent-1', 'recent one'), useCount: 4 },
-          { exercise: makeExercise('recent-2', 'recent two'), useCount: 3 },
-          { exercise: makeExercise('recent-3', 'recent three'), useCount: 2 },
-          {
-            exercise: makeExercise('recent-4', 'recent four'),
-            useCount: 1,
-            lastUsedAt: '2026-08-20',
-          },
-        ]}
-      />,
-    )
+    renderWithQuery(<ExerciseSelector onSelectExercise={vi.fn()} />)
 
     fireEvent.click(screen.getByRole('button', { name: /select an exercise/i }))
     fireEvent.click(screen.getByRole('tab', { name: /recent/i }))
 
     const panel = document.getElementById('exercise-picker-panel-recent') as HTMLElement
-    expect(within(panel).getByText('Recent One')).toBeInTheDocument()
+    expect(await within(panel).findByText('Recent One')).toBeInTheDocument()
     expect(within(panel).getByText('Recent Four')).toBeInTheDocument()
     expect(within(panel).getByText('Used 4 times')).toBeInTheDocument()
     expect(within(panel).getByText('Used recently')).toBeInTheDocument()
@@ -337,26 +361,31 @@ describe('Exercise Library components', () => {
   })
 
   it('caps Suggested at three and hides it once a query or filter is active', async () => {
-    mockExerciseLibraryFetch()
+    authUser.current = { id: 'user-1' }
+    mockExerciseLibraryFetch({
+      suggested: [
+        {
+          exercise: makeExercise('suggest-1', 'suggest one'),
+          score: 4,
+          reasons: ['same muscle', 'same equipment'],
+        },
+        { exercise: makeExercise('suggest-2', 'suggest two'), score: 3, reasons: [] },
+        { exercise: makeExercise('suggest-3', 'suggest three'), score: 2, reasons: [] },
+        { exercise: makeExercise('suggest-4', 'suggest four'), score: 1, reasons: [] },
+      ],
+    })
 
+    // Suggestions are loaded for the exercise that is currently selected.
     renderWithQuery(
       <ExerciseSelector
         onSelectExercise={vi.fn()}
-        suggestedExercises={[
-          {
-            exercise: makeExercise('suggest-1', 'suggest one'),
-            reasons: ['same muscle', 'same equipment'],
-          },
-          { exercise: makeExercise('suggest-2', 'suggest two') },
-          { exercise: makeExercise('suggest-3', 'suggest three') },
-          { exercise: makeExercise('suggest-4', 'suggest four') },
-        ]}
+        selectedExercise={makeExercise('squat', 'squat')}
       />,
     )
 
-    fireEvent.click(screen.getByRole('button', { name: /select an exercise/i }))
+    fireEvent.click(screen.getByRole('button', { name: 'Change' }))
 
-    const suggested = screen.getByRole('region', { name: 'Suggested' })
+    const suggested = await screen.findByRole('region', { name: 'Suggested' })
     expect(within(suggested).getByText('Suggest One')).toBeInTheDocument()
     expect(within(suggested).getByText('Suggest Three')).toBeInTheDocument()
     expect(within(suggested).queryByText('Suggest Four')).toBeNull()
@@ -438,78 +467,28 @@ describe('Exercise Library components', () => {
     await waitFor(() => expect(recentTab).toHaveTextContent(/^Recent1$/))
   })
 
-  it('settles immediately when quick-pick lists come from props', async () => {
-    mockExerciseLibraryFetchPendingQuickPicks()
-
-    renderWithQuery(
-      <ExerciseSelector
-        onSelectExercise={vi.fn()}
-        recentlyUsedExercises={[{ exercise: makeExercise('recent-1', 'recent one'), useCount: 2 }]}
-        favoriteExercises={[makeExercise('fav-1', 'fav one')]}
-        favoriteExerciseIds={['fav-1']}
-      />,
-    )
-
-    fireEvent.click(screen.getByRole('button', { name: /select an exercise/i }))
-    fireEvent.click(screen.getByRole('tab', { name: /recent/i }))
-
-    const recentPanel = document.getElementById('exercise-picker-panel-recent') as HTMLElement
-    expect(within(recentPanel).queryByText('Loading recent exercises…')).toBeNull()
-    expect(within(recentPanel).getByText('Recent One')).toBeInTheDocument()
-    expect(screen.getByRole('tab', { name: /recent/i })).toHaveTextContent(/^Recent1$/)
-    expect(screen.getByRole('tab', { name: /favourites/i })).toHaveTextContent(/^Favourites1$/)
-  })
-
   it('moves focus to the next row when a favourite is unstarred, then to the Search CTA', async () => {
-    mockExerciseLibraryFetch()
-    const onToggleFavorite = vi.fn()
-    const favourites = [
-      makeExercise('fav-1', 'fav one'),
-      makeExercise('fav-2', 'fav two'),
-      makeExercise('fav-3', 'fav three'),
-    ]
+    authUser.current = { id: 'user-1' }
+    mockExerciseLibraryFetch({
+      favorites: [makeExercise('fav-1', 'fav one'), makeExercise('fav-2', 'fav two')],
+    })
 
-    const { rerender } = renderWithQuery(
-      <ExerciseSelector
-        onSelectExercise={vi.fn()}
-        onToggleFavorite={onToggleFavorite}
-        favoriteExercises={favourites}
-        favoriteExerciseIds={favourites.map((exercise) => exercise.id)}
-      />,
-    )
+    renderWithQuery(<ExerciseSelector onSelectExercise={vi.fn()} />)
 
     fireEvent.click(screen.getByRole('button', { name: /select an exercise/i }))
     fireEvent.click(screen.getByRole('tab', { name: /favourites/i }))
 
     const panel = document.getElementById('exercise-picker-panel-favorites') as HTMLElement
-    fireEvent.click(within(panel).getByRole('button', { name: 'Remove Fav One from favorites' }))
-    expect(onToggleFavorite).toHaveBeenCalledWith(expect.objectContaining({ id: 'fav-1' }))
-
-    const afterFirst = favourites.slice(1)
-    rerender(
-      <ExerciseSelector
-        onSelectExercise={vi.fn()}
-        onToggleFavorite={onToggleFavorite}
-        favoriteExercises={afterFirst}
-        favoriteExerciseIds={afterFirst.map((exercise) => exercise.id)}
-      />,
+    fireEvent.click(
+      await within(panel).findByRole('button', { name: 'Remove Fav One from favorites' }),
     )
-
-    expect(
-      within(panel).getByRole('button', { name: 'Remove Fav Two from favorites' }),
-    ).toHaveFocus()
+    await waitFor(() =>
+      expect(
+        within(panel).getByRole('button', { name: 'Remove Fav Two from favorites' }),
+      ).toHaveFocus(),
+    )
 
     fireEvent.click(within(panel).getByRole('button', { name: 'Remove Fav Two from favorites' }))
-    fireEvent.click(within(panel).getByRole('button', { name: 'Remove Fav Three from favorites' }))
-    rerender(
-      <ExerciseSelector
-        onSelectExercise={vi.fn()}
-        onToggleFavorite={onToggleFavorite}
-        favoriteExercises={[]}
-        favoriteExerciseIds={[]}
-      />,
-    )
-
     const cta = await within(panel).findByRole('button', { name: 'Browse exercises' })
     await waitFor(() => expect(cta).toHaveFocus())
 
@@ -814,25 +793,6 @@ describe('Exercise Library components', () => {
 
     expect(onToggleFavorite).toHaveBeenCalledWith(expect.objectContaining({ id: exercise.id }))
     expect(onSelect).not.toHaveBeenCalled()
-  })
-
-  it('clears selected exercise without passing null to the select handler', async () => {
-    mockExerciseLibraryFetch()
-    const onSelectExercise = vi.fn()
-    const onClearExercise = vi.fn()
-
-    renderWithQuery(
-      <ExerciseSelector
-        selectedExercise={makeExercise('bench-press', 'bench press')}
-        onSelectExercise={onSelectExercise}
-        onClearExercise={onClearExercise}
-      />,
-    )
-
-    fireEvent.click(screen.getByRole('button', { name: 'Clear' }))
-
-    expect(onClearExercise).toHaveBeenCalledOnce()
-    expect(onSelectExercise).not.toHaveBeenCalled()
   })
 
   it('renders the mobile filter drawer as a dialog', () => {

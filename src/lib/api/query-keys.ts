@@ -23,7 +23,6 @@ export interface ExerciseSearchFilters {
   muscleGroups?: readonly string[]
   categories?: readonly string[]
   equipment?: readonly string[]
-  favouritesOnly?: boolean
 }
 
 /** Params accepted by the progress analytics endpoint. */

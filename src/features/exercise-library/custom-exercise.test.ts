@@ -1,22 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import {
-  customExerciseId,
   emptyCustomExerciseDraft,
-  isCustomExerciseId,
   normalizeCustomExerciseDraft,
   validateCustomExerciseDraft,
 } from './custom-exercise'
 
 describe('custom exercise model', () => {
-  it('generates ids under the custom- namespace', () => {
-    const id = customExerciseId()
-    expect(id.startsWith('custom-')).toBe(true)
-    expect(isCustomExerciseId(id)).toBe(true)
-    expect(isCustomExerciseId('barbell-bench-press')).toBe(false)
-    // unique per call
-    expect(customExerciseId()).not.toBe(customExerciseId())
-  })
-
   it('accepts a minimal valid draft (name + category + tracking type)', () => {
     const result = validateCustomExerciseDraft({
       ...emptyCustomExerciseDraft,

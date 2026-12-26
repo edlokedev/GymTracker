@@ -16,8 +16,6 @@ export const addExerciseFavorite = async ({ request, supabase, user }: PrivateHa
   return await exerciseDiscoveryQueries.addFavorite(supabase, user.id, body.exerciseId)
 }
 
-export const createExerciseFavorite = addExerciseFavorite
-
 export const deleteExerciseFavorite = async ({ supabase, user, url }: PrivateHandlerContext) => {
   const exerciseId = url.searchParams.get('exerciseId')
   if (!exerciseId) badRequest('exerciseId is required')

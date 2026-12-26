@@ -1,32 +1,18 @@
-// Wrap your root with <SupabaseAuthProvider> when ready to flip from Better Auth.
-
 import type { Session, User } from '@supabase/supabase-js'
 import type React from 'react'
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { getSupabaseBrowserClient } from '../supabase/browser'
 
-// Supabase-backed auth context. Coexists with the legacy Better Auth context
-// in ./context.tsx. The returned hook shape mirrors `useAuth()` from
-// ./context.tsx so swapping the provider at the root is mechanical:
-//   - `user`           — present in both (shape differs; Supabase's User is richer)
-//   - `isAuthenticated`— present in both
-//   - `isLoading`      — present in both
-//   - `signIn(provider?)` — present in both (Better Auth accepts any provider
-//     string; Supabase's wrapper currently only handles 'google')
-//   - `signOut()`      — present in both
-// Additions not present in the Better Auth hook:
-//   - `session`            — raw Supabase Session, useful for grabbing
-//                            access_token when calling external services
-//   - `signInWithGoogle()` — explicit Google sign-in, matches the planned
-//                            single-provider surface
+// Supabase-backed auth context. Google is the only sign-in provider. Components
+// normally read it through `useAuth()` in ./index.ts; use `useSupabaseAuth()`
+// for the raw Supabase `session` (e.g. its access_token).
 
 interface SupabaseAuthContextType {
   user: User | null
   session: Session | null
   isAuthenticated: boolean
   isLoading: boolean
-  signIn: (provider?: string) => Promise<void>
-  signInWithGoogle: () => Promise<void>
+  signIn: () => Promise<void>
   signOut: () => Promise<void>
 }
 
@@ -82,7 +68,7 @@ export function SupabaseAuthProvider({ children }: { children: React.ReactNode }
     }
   }, [])
 
-  const signInWithGoogle = useCallback(async () => {
+  const signIn = useCallback(async () => {
     const supabase = await getSupabaseBrowserClient()
     const redirectTo = `${resolveSiteUrl()}/auth/callback`
     const { error } = await supabase.auth.signInWithOAuth({
@@ -94,18 +80,6 @@ export function SupabaseAuthProvider({ children }: { children: React.ReactNode }
       throw error
     }
   }, [])
-
-  const signIn = useCallback(
-    async (provider: string = 'google') => {
-      if (provider !== 'google') {
-        throw new Error(
-          `SupabaseAuthProvider.signIn: provider '${provider}' is not wired up yet. Only 'google' is supported.`,
-        )
-      }
-      await signInWithGoogle()
-    },
-    [signInWithGoogle],
-  )
 
   const signOut = useCallback(async () => {
     const supabase = await getSupabaseBrowserClient()
@@ -131,10 +105,9 @@ export function SupabaseAuthProvider({ children }: { children: React.ReactNode }
       isAuthenticated: !!session?.user,
       isLoading,
       signIn,
-      signInWithGoogle,
       signOut,
     }),
-    [session, isLoading, signIn, signInWithGoogle, signOut],
+    [session, isLoading, signIn, signOut],
   )
 
   return <SupabaseAuthContext.Provider value={value}>{children}</SupabaseAuthContext.Provider>

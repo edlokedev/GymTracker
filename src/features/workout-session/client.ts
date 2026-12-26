@@ -13,19 +13,6 @@ import { getLocalCalendarDate } from '@/lib/utils/calendar'
 
 export type WorkoutSessionWriteInput = Omit<WorkoutSessionInput, 'user_id'>
 
-export interface WorkoutSetHistoryItem {
-  id: string
-  set_number: number
-  reps: number
-  weight: number
-  duration_seconds?: number
-  distance_km?: number
-  incline?: number
-  speed_kmh?: number
-  session_date: string
-  session_name: string | null
-}
-
 export async function loadWorkoutSessionDetails(sessionId: string): Promise<WorkoutWithDetails> {
   const params = buildSearchParams({ id: sessionId, includeDetails: true })
   const response = await fetch(`/api/workout-sessions?${params.toString()}`)
@@ -42,22 +29,6 @@ export function workoutSessionDetailOptions(sessionId: string) {
   return queryOptions({
     queryKey: queryKeys.workoutSessions.editorDetail(sessionId),
     queryFn: () => loadWorkoutSessionDetails(sessionId),
-  })
-}
-
-/**
- * Query options for an exercise's set history (ADR-0007, Phase 4), keyed
- * `['workout-sets','history',exerciseId]`. Used for last-performance prefill via
- * `queryClient.fetchQuery` — Query's per-key request identity + dedupe retires
- * the hand-rolled `prefillRequestRef` monotonic race token: a prefill result is
- * keyed by exercise id, so a session switch mid-flight can only ever resolve to
- * the correct last-performance for that exercise. `limit` is part of the key so
- * a 1-item prefill and a 15-item history view don't collide.
- */
-export function workoutSetHistoryOptions(exerciseId: string, limit = 1) {
-  return queryOptions({
-    queryKey: [...queryKeys.workoutSets.history(exerciseId), limit] as const,
-    queryFn: () => loadWorkoutSetHistory(exerciseId, limit),
   })
 }
 
@@ -107,6 +78,17 @@ export async function completeWorkoutSession(id: string): Promise<WorkoutSession
   })
 
   return readApiData(response, `Failed to complete session: ${response.status}`)
+}
+
+export async function duplicateWorkoutSession(id: string): Promise<WorkoutSession> {
+  const params = buildSearchParams({ action: 'duplicate', duplicateId: id })
+  const response = await fetch(`/api/workout-sessions?${params.toString()}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ date: getLocalCalendarDate() }),
+  })
+
+  return readApiData(response, `Failed to duplicate workout: ${response.status}`)
 }
 
 export async function deleteWorkoutSession(id: string): Promise<void> {
@@ -187,21 +169,5 @@ export function locationNamesOptions() {
   return queryOptions({
     queryKey: queryKeys.locations.list(),
     queryFn: fetchLocationNames,
-  })
-}
-
-export async function loadWorkoutSetHistory(
-  exerciseId: string,
-  limit = 1,
-): Promise<WorkoutSetHistoryItem[]> {
-  const params = buildSearchParams({
-    action: 'history',
-    exerciseId,
-    limit,
-  })
-  const response = await fetch(`/api/workout-sets?${params.toString()}`)
-
-  return readApiData(response, `Failed to load set history: ${response.status}`, {
-    fallbackData: [],
   })
 }

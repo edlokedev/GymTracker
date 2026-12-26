@@ -110,27 +110,6 @@ export function getNextActiveExerciseId(
   )
 }
 
-export function getNextSetDefaultsFromPreviousSet(
-  previousSet?: WorkoutSet,
-): Partial<
-  Pick<
-    WorkoutSet,
-    'reps' | 'weight' | 'rest_time' | 'duration_seconds' | 'distance_km' | 'incline' | 'speed_kmh'
-  >
-> {
-  if (!previousSet) return {}
-
-  return {
-    reps: previousSet.reps,
-    weight: previousSet.weight,
-    rest_time: previousSet.rest_time,
-    duration_seconds: previousSet.duration_seconds,
-    distance_km: previousSet.distance_km,
-    incline: previousSet.incline,
-    speed_kmh: previousSet.speed_kmh,
-  }
-}
-
 export function getSessionDuration(
   session: WorkoutSession | null,
   now = new Date(),

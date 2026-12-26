@@ -9,7 +9,6 @@ import { TrashButton } from '@/components/ui/TrashButton'
 import { isVideoWorkout } from '@/features/video-workout/model'
 import { updateWorkoutSessionLocation } from '@/features/workout-detail/client'
 import {
-  formatWorkoutDetailDate,
   formatWorkoutDuration,
   formatWorkoutSummaryDate,
   getWorkoutDetailLabel,
@@ -23,6 +22,7 @@ import { useWorkoutDetailActions } from '@/features/workout-detail/useWorkoutDet
 import { OpenVideoLink, VideoMarker } from '@/features/workout-detail/VideoMarker'
 import { locationNamesOptions } from '@/features/workout-session/client'
 import { invalidateWorkoutSessionData } from '@/lib/api/invalidate-workout-session-data'
+import { formatWorkoutDate } from '@/lib/utils/calendar'
 
 export interface DaySessionChip {
   id: string
@@ -197,7 +197,7 @@ export function WorkoutDetailModal({
             {selectedDate && (
               <p className="mt-1 text-sm font-medium text-gray-600 dark:text-slate-300">
                 {workout?.name && 'Workout Details - '}
-                {formatWorkoutDetailDate(selectedDate)}
+                {formatWorkoutDate(selectedDate)}
               </p>
             )}
           </div>

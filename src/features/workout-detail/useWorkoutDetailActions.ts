@@ -1,8 +1,8 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { useCallback, useEffect, useState } from 'react'
+import { deleteWorkoutSession, duplicateWorkoutSession } from '@/features/workout-session/client'
 import { invalidateWorkoutSessionData } from '@/lib/api/invalidate-workout-session-data'
-import { deleteWorkoutDetail, duplicateWorkoutDetail } from './client'
 
 interface UseWorkoutDetailActionsOptions {
   isOpen: boolean
@@ -62,7 +62,7 @@ export function useWorkoutDetailActions({
           return
         }
 
-        const duplicatedWorkout = await duplicateWorkoutDetail(workoutId)
+        const duplicatedWorkout = await duplicateWorkoutSession(workoutId)
         invalidateSessionViews()
         onClose()
         navigate({
@@ -101,7 +101,7 @@ export function useWorkoutDetailActions({
       if (onDeleteWorkout) {
         await onDeleteWorkout(workoutId)
       } else {
-        await deleteWorkoutDetail(workoutId)
+        await deleteWorkoutSession(workoutId)
         invalidateSessionViews()
       }
 

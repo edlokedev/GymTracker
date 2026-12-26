@@ -6,7 +6,6 @@ import {
   formatDisplayDate,
   getLocalCalendarDate,
   getWorkoutsThisMonth,
-  isCurrentMonth,
   isToday,
   isValidCalendarDate,
   parseCalendarDate,
@@ -156,16 +155,6 @@ describe('calendar utils', () => {
 
     it('returns false for yesterday', () => {
       expect(isToday(dayjs().subtract(1, 'day').toDate())).toBe(false)
-    })
-  })
-
-  describe('isCurrentMonth', () => {
-    it('returns true for dates in the current month', () => {
-      expect(isCurrentMonth(new Date())).toBe(true)
-    })
-
-    it('returns false for previous month', () => {
-      expect(isCurrentMonth(dayjs().subtract(1, 'month').toDate())).toBe(false)
     })
   })
 })

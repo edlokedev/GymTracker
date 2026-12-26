@@ -1,39 +1,9 @@
 import { z } from 'zod'
 import { defineContract } from '../define-contract'
 import { calendarDate } from './calendar-date.schema'
+import { workoutSession } from './workout-session.schema'
+import { workoutSet } from './workout-sets.contract'
 import { startFromTemplateResponse } from './workout-templates.contract'
-
-// WorkoutSession on the wire. Dates serialize to ISO strings via JSON.stringify.
-const workoutSession = z.object({
-  id: z.string(),
-  user_id: z.string(),
-  name: z.string().optional(),
-  date: z.string(),
-  start_time: z.string(),
-  end_time: z.string().optional(),
-  notes: z.string().optional(),
-  location_name: z.string().optional(),
-  video_url: z.string().nullable(),
-  created_at: z.string(),
-  updated_at: z.string(),
-})
-
-const workoutSet = z.object({
-  id: z.string(),
-  workout_id: z.string(),
-  exercise_id: z.string(),
-  set_number: z.number(),
-  weight: z.number().optional(),
-  reps: z.number().optional(),
-  rest_time: z.number().optional(),
-  notes: z.string().optional(),
-  duration_seconds: z.number().optional(),
-  distance_km: z.number().optional(),
-  incline: z.number().optional(),
-  speed_kmh: z.number().optional(),
-  created_at: z.string(),
-  updated_at: z.string(),
-})
 
 const workoutWithDetails = workoutSession.extend({
   exercises: z.array(

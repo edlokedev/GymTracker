@@ -449,9 +449,7 @@ describe('useWorkoutSession', () => {
     )
   })
 
-  it('completes and deletes sessions through callbacks', async () => {
-    const onSessionComplete = vi.fn()
-    const onSessionDelete = vi.fn()
+  it('completes a session, then deletes it and resets to a new workout', async () => {
     const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input)
 
@@ -479,23 +477,23 @@ describe('useWorkoutSession', () => {
 
     const { result } = renderWorkoutSession({
       existingSession: makeSession(),
-      onSessionComplete,
-      onSessionDelete,
     })
 
-    await waitFor(() => expect(result.current.loading).toBe(false))
+    await waitFor(() => expect(result.current.detailStatus).toBe('ready'))
 
     await act(async () => {
       await result.current.actions.completeSession()
     })
-    expect(onSessionComplete).toHaveBeenCalledWith(
-      expect.objectContaining({ end_time: '2026-05-01T11:00:00.000Z' }),
-    )
+    expect(result.current.session?.end_time).toBe('2026-05-01T11:00:00.000Z')
 
     await act(async () => {
       await result.current.actions.deleteSession()
     })
-    expect(onSessionDelete).toHaveBeenCalledWith('session-1')
+    expect(fetchMock).toHaveBeenCalledWith('/api/workout-sessions?id=session-1', {
+      method: 'DELETE',
+    })
+    expect(result.current.session).toBeNull()
+    expect(result.current.detailStatus).toBe('new')
   })
 
   // --- Phase 4 regression pins (ADR-0007) ---

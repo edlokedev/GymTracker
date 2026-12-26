@@ -32,9 +32,6 @@ interface WorkoutSessionManagerProps {
   // Lets the page hide its heading while the read-only Video Workout card shows.
   onVideoWorkoutViewChange?: (isVideoWorkoutView: boolean) => void
   onSessionSave?: (session: WorkoutSession) => void
-  onSessionComplete?: (session: WorkoutSession) => void
-  onSessionDelete?: (sessionId: string) => void | Promise<void>
-  className?: string
 }
 
 export default function WorkoutSessionManager({
@@ -44,17 +41,12 @@ export default function WorkoutSessionManager({
   onLeaveToHistory,
   onVideoWorkoutViewChange,
   onSessionSave,
-  onSessionComplete,
-  onSessionDelete,
-  className = '',
 }: WorkoutSessionManagerProps) {
   const workout = useWorkoutSession({
     existingSession,
     requestedSessionId,
     initialTemplateId,
     onSessionSave,
-    onSessionComplete,
-    onSessionDelete,
   })
   const {
     session,
@@ -450,7 +442,7 @@ export default function WorkoutSessionManager({
 
   if (videoWorkout) {
     return (
-      <div className={`space-y-4 sm:space-y-6 ${className}`}>
+      <div className="space-y-4 sm:space-y-6">
         <InlineError message={commandError} />
         <VideoWorkoutCard
           name={videoWorkout.name}
@@ -475,7 +467,7 @@ export default function WorkoutSessionManager({
 
   if (detailStatus === 'error') {
     return (
-      <div className={`space-y-4 sm:space-y-6 ${className}`}>
+      <div className="space-y-4 sm:space-y-6">
         <div className="space-y-3 rounded-xl border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-700 dark:bg-gray-800 sm:p-6">
           <InlineError message="Couldn't load this workout." />
           <div className="flex flex-col gap-2 min-[420px]:flex-row">
@@ -501,7 +493,7 @@ export default function WorkoutSessionManager({
 
   if (isLoadingDetail && !session) {
     return (
-      <div className={`space-y-4 sm:space-y-6 ${className}`}>
+      <div className="space-y-4 sm:space-y-6">
         <div
           role="status"
           aria-label="Loading workout"
@@ -520,7 +512,7 @@ export default function WorkoutSessionManager({
         isSessionStarted && !session?.end_time
           ? 'pb-[calc(9rem+env(safe-area-inset-bottom))] sm:pb-0'
           : ''
-      } ${className}`}
+      }`}
     >
       <div className="motion-enter rounded-xl border border-gray-200 bg-white p-4 shadow-sm transition-shadow hover:shadow-md dark:border-gray-700 dark:bg-gray-800 sm:p-6">
         {showWorkoutHeader && (
