@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import type { User as SupabaseUser } from '@supabase/supabase-js'
 import { renderHook } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'

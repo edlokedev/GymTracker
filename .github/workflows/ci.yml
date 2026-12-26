@@ -47,9 +47,11 @@ jobs:
           console.log(`ok: ${configs.length} function(s) on ${want}, one immutable asset route`)
           EOF
       - run: git diff --exit-code src/routeTree.gen.ts
-      - run: bun run lint
-      - run: bunx tsc --noEmit
-      - run: bun run test
+      # After the build: one test loads .vercel/output, and the build can rewrite routeTree.gen.ts.
+      - parallel:
+          - run: bun run lint
+          - run: bunx tsc --noEmit
+          - run: bun run test
 
   # Tier 1: auto-merge Dependabot patch/minor PRs once the ci job above passed.
   # Majors and non-Dependabot PRs are never merged here.

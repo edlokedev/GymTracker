@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { LOG_WORKOUT_KIND_KEY, readLogWorkoutKind, writeLogWorkoutKind } from './log-workout-kind'
 
