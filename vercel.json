@@ -1,5 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "git": { "deploymentEnabled": { "dependabot/**": false } },
   "framework": null,
   "buildCommand": "SERVER_PRESET=vercel bun run build && node scripts/patch-vercel-cache.js",
   "installCommand": "bun install",
