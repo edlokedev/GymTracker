@@ -4,14 +4,12 @@ import { formatExerciseName } from '@/lib/utils/text'
 interface SelectedExercisePanelProps {
   exercise: ExerciseWithParsedFields
   onChange: () => void
-  onClear?: () => void
   onPrefetch?: () => void
 }
 
 export function SelectedExercisePanel({
   exercise,
   onChange,
-  onClear,
   onPrefetch,
 }: SelectedExercisePanelProps) {
   return (
@@ -41,15 +39,6 @@ export function SelectedExercisePanel({
           >
             Change
           </button>
-          {onClear && (
-            <button
-              type="button"
-              onClick={onClear}
-              className="min-h-11 rounded-lg px-3 py-2 text-sm text-red-600 transition-colors hover:bg-red-50 hover:text-red-800 dark:text-red-400 dark:hover:bg-red-900/20 dark:hover:text-red-300"
-            >
-              Clear
-            </button>
-          )}
         </div>
       </div>
     </div>

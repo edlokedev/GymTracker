@@ -12,7 +12,6 @@ export const searchExercises = async ({ supabase, url }: PublicHandlerContext) =
   const category_id = url.searchParams.get('category_id') || undefined
   const equipment = url.searchParams.get('equipment') || undefined
   const muscle_group = url.searchParams.get('muscle_group') || undefined
-  const level = url.searchParams.get('level') || undefined
   const limit = parseIntParam(url.searchParams.get('limit'), {
     name: 'limit',
     defaultValue: 20,
@@ -31,7 +30,6 @@ export const searchExercises = async ({ supabase, url }: PublicHandlerContext) =
     category_id,
     equipment,
     muscle_group,
-    level,
     limit,
     offset,
   })

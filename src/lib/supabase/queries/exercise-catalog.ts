@@ -65,10 +65,7 @@ export interface ExerciseSearchInput {
   query?: string
   category_id?: string
   equipment?: string
-  level?: string
   muscle_group?: string
-  primary_muscle?: string
-  force?: string
   limit?: number
   offset?: number
 }
@@ -260,12 +257,7 @@ export const exerciseCatalogQueries = {
 
       if (params.category_id) q = q.eq('category_id', params.category_id)
       if (params.equipment) q = q.eq('equipment', params.equipment)
-      if (params.level) q = q.eq('level', params.level)
-      if (params.force) q = q.eq('force', params.force)
       if (params.query) q = q.ilike('search_text', containsPattern(params.query))
-      if (params.primary_muscle) {
-        q = q.ilike('primary_muscles_text', containsPattern(params.primary_muscle))
-      }
 
       // Exact-match muscle_group: row's primary OR secondary jsonb array
       // contains the muscle string.

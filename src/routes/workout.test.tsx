@@ -6,7 +6,7 @@ const authState = vi.hoisted(() => ({
   isAuthenticated: false,
   isLoading: false,
   user: null as { id: string } | null,
-  signInWithGoogle: vi.fn(),
+  signIn: vi.fn(),
 }))
 
 const routerState = vi.hoisted(() => ({

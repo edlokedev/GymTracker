@@ -15,7 +15,7 @@ export default function GoogleLoginButton({ className = '', children }: GoogleLo
     setErrorMessage(null)
 
     try {
-      await signIn('google')
+      await signIn()
     } catch {
       setErrorMessage('Google sign-in failed. Please try again.')
     }

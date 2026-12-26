@@ -21,7 +21,6 @@ import ExerciseGrid from './ExerciseGrid'
 
 interface ExerciseBrowserProps {
   initialFilters: ExerciseLibrarySearch
-  onSelectExercise?: (exercise: ExerciseWithParsedFields) => void
 }
 
 export type { ExerciseLibrarySearch }
@@ -29,10 +28,7 @@ export type { ExerciseLibrarySearch }
 const EMPTY_ID_SET: ReadonlySet<string> = new Set()
 const toIdSet = (ids: string[]): ReadonlySet<string> => new Set(ids)
 
-export default function ExerciseBrowser({
-  initialFilters,
-  onSelectExercise,
-}: ExerciseBrowserProps) {
+export default function ExerciseBrowser({ initialFilters }: ExerciseBrowserProps) {
   const navigate = useNavigate({ from: '/exercises' })
   const { user } = useAuth()
   const queryClient = useQueryClient()
@@ -115,20 +111,7 @@ export default function ExerciseBrowser({
     setIsSidebarOpen((current) => !current)
   }, [])
 
-  const handleExerciseSelect = useCallback(
-    (exercise: ExerciseWithParsedFields) => {
-      if (onSelectExercise) {
-        onSelectExercise(exercise)
-      } else {
-        selectExercise(exercise)
-      }
-    },
-    [onSelectExercise, selectExercise],
-  )
-
-  // Favourite-star wiring is gated on (a) a signed-in user and (b) standalone
-  // browser mode — when reused as the in-workout picker (onSelectExercise set)
-  // we leave the picker UX untouched.
+  // Favourite stars only show for a signed-in user.
   const toggleFavorite = library.actions.toggleFavorite
   const handleToggleFavorite = useCallback(
     (exercise: ExerciseWithParsedFields) => {
@@ -136,8 +119,7 @@ export default function ExerciseBrowser({
     },
     [toggleFavorite],
   )
-  const showFavoriteStars = Boolean(user) && !onSelectExercise
-  const favoriteToggleHandler = showFavoriteStars ? handleToggleFavorite : undefined
+  const favoriteToggleHandler = user ? handleToggleFavorite : undefined
   // One global flag (Codex guardrail): disable every star while any toggle is
   // in flight, closing the concurrent different-exercise race.
   const isToggleBusy = library.togglingFavoriteId != null
@@ -222,7 +204,7 @@ export default function ExerciseBrowser({
               isLoading={library.isLoading}
               isLoadingMore={library.isLoadingMore}
               hasMore={library.hasMore}
-              onSelectExercise={handleExerciseSelect}
+              onSelectExercise={selectExercise}
               onLoadMore={library.actions.loadMore}
               favoriteExerciseIds={library.favoriteExerciseIdSet}
               onToggleFavorite={favoriteToggleHandler}
@@ -237,7 +219,6 @@ export default function ExerciseBrowser({
             exercise={selectedExercise}
             isOpen={Boolean(selectedExercise)}
             onClose={closeModal}
-            onSelectExercise={onSelectExercise}
             isFavorite={library.favoriteExerciseIdSet.has(selectedExercise.id)}
             onToggleFavorite={favoriteToggleHandler}
             isFavoriteDisabled={isToggleBusy}

@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
   buildActiveFilterChips,
-  buildExerciseQuickPickLists,
   favoriteIdsFromResult,
   filtersFromRouteSearch,
   getActiveFilterCount,
@@ -176,27 +175,5 @@ describe('exercise library model', () => {
         favourites: true,
       }),
     ).not.toBe(routeSearchKey({ category_id: [], equipment: [], muscle_group: [], query: '' }))
-  })
-
-  it('builds quick-pick lists without altering ranked metadata', () => {
-    const quickPicks = buildExerciseQuickPickLists({
-      favorites: [{ id: 'bench-press' }] as never,
-      recent: [
-        { exercise: { id: 'squat' }, lastUsedAt: '2026-06-01T00:00:00.000Z', useCount: 3 },
-      ] as never,
-      suggested: [{ exercise: { id: 'push-up' }, score: 42, reasons: ['same muscle'] }] as never,
-    })
-
-    expect(quickPicks.favorites).toEqual([{ id: 'bench-press' }])
-    expect(quickPicks.recent[0]).toEqual({
-      exercise: { id: 'squat' },
-      lastUsedAt: '2026-06-01T00:00:00.000Z',
-      useCount: 3,
-    })
-    expect(quickPicks.suggested[0]).toEqual({
-      exercise: { id: 'push-up' },
-      score: 42,
-      reasons: ['same muscle'],
-    })
   })
 })

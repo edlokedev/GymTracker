@@ -23,7 +23,6 @@ vi.mock('./supabase-context', () => ({
     isAuthenticated: Boolean(supa.current),
     isLoading: false,
     signIn: async () => {},
-    signInWithGoogle: async () => {},
     signOut: async () => {},
   }),
 }))

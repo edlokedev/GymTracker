@@ -8,23 +8,14 @@ import { ExerciseHistory } from './ExerciseHistory'
 import ExerciseMediaFrame from './ExerciseMediaFrame'
 import { DifficultyBadge, MuscleChips } from './ExerciseMeta'
 
-export interface SimilarExerciseItem {
-  exercise: ExerciseWithParsedFields
-  score?: number
-  reasons?: string[]
-}
-
 interface ExerciseDetailModalProps {
   exercise: ExerciseWithParsedFields
   isOpen: boolean
   onClose: () => void
-  onSelectExercise?: (exercise: ExerciseWithParsedFields) => void
   isFavorite?: boolean
   onToggleFavorite?: (exercise: ExerciseWithParsedFields) => void
   isFavoriteDisabled?: boolean
   isFavoritePending?: boolean
-  similarExercises?: SimilarExerciseItem[]
-  onSelectSimilarExercise?: (exercise: ExerciseWithParsedFields) => void
   // When the viewer owns this custom exercise, expose edit + archive.
   canManage?: boolean
   onEditExercise?: (exercise: ExerciseWithParsedFields) => void
@@ -35,13 +26,10 @@ export default function ExerciseDetailModal({
   exercise,
   isOpen,
   onClose,
-  onSelectExercise,
   isFavorite = false,
   onToggleFavorite,
   isFavoriteDisabled = false,
   isFavoritePending = false,
-  similarExercises = [],
-  onSelectSimilarExercise,
   canManage = false,
   onEditExercise,
   onArchiveExercise,
@@ -242,49 +230,6 @@ export default function ExerciseDetailModal({
                 </div>
               )}
 
-              {similarExercises.length > 0 && (
-                <div className="space-y-3 border-gray-200 border-t pt-4 dark:border-gray-700 sm:space-y-4">
-                  <h3 className="text-base font-semibold text-gray-900 dark:text-white sm:text-lg">
-                    Similar exercises
-                  </h3>
-                  <div className="space-y-2">
-                    {similarExercises.map((item, index) => (
-                      <button
-                        key={item.exercise.id}
-                        type="button"
-                        onClick={() =>
-                          (onSelectSimilarExercise || onSelectExercise)?.(item.exercise)
-                        }
-                        className="min-h-14 w-full rounded-lg border border-gray-200 bg-white p-3 text-left transition-colors hover:border-blue-300 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 dark:border-gray-700 dark:bg-gray-800 dark:hover:border-blue-600 dark:hover:bg-gray-700"
-                      >
-                        <div className="flex items-start gap-3">
-                          <span className="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-full bg-gray-100 text-gray-600 text-sm font-medium dark:bg-gray-700 dark:text-gray-300">
-                            {index + 1}
-                          </span>
-                          <div className="min-w-0 flex-1">
-                            <div className="font-medium text-gray-900 dark:text-white">
-                              {formatExerciseName(item.exercise.name)}
-                            </div>
-                            {item.reasons && item.reasons.length > 0 && (
-                              <div className="mt-1 flex flex-wrap gap-1.5">
-                                {item.reasons.slice(0, 3).map((reason) => (
-                                  <span
-                                    key={reason}
-                                    className="rounded-full bg-gray-100 px-2 py-0.5 text-gray-600 text-xs dark:bg-gray-700 dark:text-gray-300"
-                                  >
-                                    {reason}
-                                  </span>
-                                ))}
-                              </div>
-                            )}
-                          </div>
-                        </div>
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              )}
-
               {user && (
                 <div className="space-y-3 sm:space-y-4 pt-4 border-t border-gray-200 dark:border-gray-700 mt-6">
                   <h3 className="text-base sm:text-lg font-semibold text-gray-900 dark:text-white">
@@ -326,22 +271,6 @@ export default function ExerciseDetailModal({
             >
               Close
             </button>
-
-            {onSelectExercise && (
-              <button
-                onClick={() => {
-                  onSelectExercise(exercise)
-                  onClose()
-                }}
-                className="px-6 py-3 text-sm font-medium text-white 
-                         bg-gradient-to-r from-blue-600 to-blue-500 
-                         hover:from-blue-700 hover:to-blue-600 rounded-lg
-                         focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2
-                         transition-all duration-200 min-h-[44px] shadow-sm hover:shadow-md"
-              >
-                Select Exercise
-              </button>
-            )}
           </div>
         </div>
       </div>
