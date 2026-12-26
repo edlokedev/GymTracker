@@ -106,13 +106,11 @@ function Harness({
       selectedWorkout: selected,
       daySessions: days,
       selectedSessionId: selected?.id ?? null,
-      calendarView: 'rolling',
     },
     actions: {
       refreshData: vi.fn(),
       navigateMonth: vi.fn(),
       setCurrentDate: vi.fn(),
-      setCalendarView: vi.fn(),
       selectDate: vi.fn(),
       openWorkoutModal: vi.fn(() => setOpen(true)),
       closeWorkoutModal: vi.fn(() => setOpen(false)),
@@ -120,9 +118,8 @@ function Harness({
       updateSessionLocation: vi.fn(),
       ...actionsSpy,
     },
-    workoutEvents: [],
   } as unknown as Controller
-  return <CalendarDashboardContent calendar={calendar} user={user} showSummaryStats={false} />
+  return <CalendarDashboardContent calendar={calendar} user={user} />
 }
 
 function renderDashboard(

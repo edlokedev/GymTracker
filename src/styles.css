@@ -166,22 +166,6 @@
       0 4px 6px -2px rgba(0, 0, 0, 0.05);
   }
 
-  .workout-stat {
-    background: var(--color-surface-primary);
-    border: 1px solid var(--color-border);
-    border-radius: 0.75rem;
-    padding: 1rem;
-    display: flex;
-    flex-direction: column;
-    gap: 0.5rem;
-    transition: all 0.15s ease;
-  }
-
-  .workout-stat:hover {
-    background: var(--color-surface-elevated);
-    border-color: var(--color-brand);
-  }
-
   .gradient-text {
     background: var(--gradient-primary);
     -webkit-background-clip: text;

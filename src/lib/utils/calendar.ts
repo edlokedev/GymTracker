@@ -1,16 +1,4 @@
 import dayjs from 'dayjs'
-import isSameOrAfter from 'dayjs/plugin/isSameOrAfter.js'
-import isSameOrBefore from 'dayjs/plugin/isSameOrBefore.js'
-import relativeTime from 'dayjs/plugin/relativeTime.js'
-import timezone from 'dayjs/plugin/timezone.js'
-import utc from 'dayjs/plugin/utc.js'
-
-// Configure Day.js plugins (required plugins for ilamy Calendar + additional needed plugins)
-dayjs.extend(isSameOrAfter)
-dayjs.extend(isSameOrBefore)
-dayjs.extend(timezone)
-dayjs.extend(utc)
-dayjs.extend(relativeTime)
 
 /**
  * The user's LOCAL calendar day as `YYYY-MM-DD`.
@@ -190,30 +178,12 @@ export const formatDisplayDate = (date: Date | string): string => {
 }
 
 /**
- * Get relative time string
- * @param date - Date to get relative time for
- * @returns Relative time string (e.g., "2 days ago")
- */
-export const getRelativeTime = (date: Date | string): string => {
-  return dayjs(date).fromNow()
-}
-
-/**
  * Check if a date is today
  * @param date - Date to check
  * @returns True if date is today
  */
 export const isToday = (date: Date | string): boolean => {
   return dayjs(date).isSame(dayjs(), 'day')
-}
-
-/**
- * Check if a date is in the current month
- * @param date - Date to check
- * @returns True if date is in current month
- */
-export const isCurrentMonth = (date: Date | string): boolean => {
-  return dayjs(date).isSame(dayjs(), 'month')
 }
 
 export { dayjs }

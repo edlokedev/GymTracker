@@ -99,24 +99,6 @@ Define in `:root` for semantic naming:
 }
 ```
 
-### Workout Stat
-```css
-.workout-stat {
-  background: var(--color-surface-secondary);
-  border: 1px solid var(--color-border-muted);
-  border-radius: 0.75rem;
-  padding: 1.25rem;
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-  transition: all 0.2s ease;
-}
-.workout-stat:hover {
-  background: var(--color-surface-elevated);
-  transform: translateY(-1px);
-}
-```
-
 ### Exercise Badge (with variants)
 ```css
 .exercise-badge {
