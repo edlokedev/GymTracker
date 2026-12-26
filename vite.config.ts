@@ -286,8 +286,20 @@ export default defineConfig({
   ssr: {
     noExternal: ['rrule', 'tslib'],
   },
+  // Starting jsdom for every file took over half of the suite's time, so only
+  // component tests (*.test.tsx) get it. A *.test.ts file that needs a DOM opts
+  // in with a `// @vitest-environment jsdom` first line.
   test: {
-    environment: 'jsdom',
-    setupFiles: ['./src/test/setup.ts'],
+    projects: [
+      { test: { name: 'node', environment: 'node', include: ['**/*.{test,spec}.{js,mjs,ts}'] } },
+      {
+        test: {
+          name: 'dom',
+          environment: 'jsdom',
+          include: ['**/*.{test,spec}.tsx'],
+          setupFiles: ['./src/test/setup.ts'],
+        },
+      },
+    ],
   },
 })
