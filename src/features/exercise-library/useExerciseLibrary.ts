@@ -1,6 +1,6 @@
 import { useCallback, useMemo } from 'react'
 import type { ExerciseWithParsedFields } from '@/lib/types/database'
-import { buildExerciseQuickPickLists, type ExerciseLibrarySearch } from './model'
+import type { ExerciseLibrarySearch, ExerciseQuickPickLists } from './model'
 import { useExerciseFilters } from './useExerciseFilters'
 import { useExerciseQuickPicks } from './useExerciseQuickPicks'
 import { useExerciseSearch } from './useExerciseSearch'
@@ -69,13 +69,12 @@ export function useExerciseLibrary(options: UseExerciseLibraryOptions = {}) {
     await fetchNextPage()
   }, [favouritesActive, isLoadingMore, searchHasMore, fetchNextPage])
 
-  const quickPickLists = useMemo(
-    () =>
-      buildExerciseQuickPickLists({
-        favorites: favorites.favoriteExercises,
-        recent: quickPicks.recentExercises,
-        suggested: quickPicks.suggestedExercises,
-      }),
+  const quickPickLists = useMemo<ExerciseQuickPickLists>(
+    () => ({
+      favorites: favorites.favoriteExercises,
+      recent: quickPicks.recentExercises,
+      suggested: quickPicks.suggestedExercises,
+    }),
     [favorites.favoriteExercises, quickPicks.recentExercises, quickPicks.suggestedExercises],
   )
 

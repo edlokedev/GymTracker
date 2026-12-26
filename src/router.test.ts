@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { createRouter } from './router'
+import { getRouter } from './router'
 import { Route } from './routes/exercises'
 
 function roundTrip(search: Record<string, unknown>): Record<string, unknown> {
-  const { parseSearch, stringifySearch } = createRouter().options
+  const { parseSearch, stringifySearch } = getRouter().options
   if (!parseSearch || !stringifySearch) throw new Error('router search codecs missing')
   return parseSearch(stringifySearch(search))
 }

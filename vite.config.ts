@@ -284,7 +284,7 @@ export default defineConfig({
   // Bundle dependencies during SSR to ensure consistent ESM/CJS interop
   // and allow Vite to resolve extensionless imports in these packages
   ssr: {
-    noExternal: ['rrule', 'tslib'],
+    noExternal: ['tslib'],
   },
   // Starting jsdom for every file took over half of the suite's time, so only
   // component tests (*.test.tsx) get it. A *.test.ts file that needs a DOM opts

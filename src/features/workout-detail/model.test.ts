@@ -1,9 +1,8 @@
 import { describe, expect, it } from 'vitest'
+import { formatWorkoutDate } from '@/lib/utils/calendar'
 import type { WorkoutDetailWorkout } from './model'
 import {
-  calculateSetVolume,
   calculateWorkoutVolume,
-  formatWorkoutDetailDate,
   formatWorkoutDuration,
   getWorkoutDetailLabel,
   getWorkoutSetMetricColumns,
@@ -53,9 +52,7 @@ const workout: WorkoutDetailWorkout = {
 
 describe('workout detail model', () => {
   it('formats dates and durations for the modal summary', () => {
-    expect(formatWorkoutDetailDate(new Date('2026-04-25T00:00:00.000Z'))).toBe(
-      'Saturday, April 25, 2026',
-    )
+    expect(formatWorkoutDate(new Date('2026-04-25T00:00:00.000Z'))).toBe('Saturday, April 25, 2026')
     expect(formatWorkoutDuration(undefined)).toBe('-')
     expect(formatWorkoutDuration(45)).toBe('45m')
     expect(formatWorkoutDuration(75)).toBe('1h 15m')
@@ -77,8 +74,7 @@ describe('workout detail model', () => {
     ])
   })
 
-  it('calculates set, workout, and fallback total volume', () => {
-    expect(calculateSetVolume(workout.sets[0])).toBe(300)
+  it('calculates workout and fallback total volume', () => {
     expect(calculateWorkoutVolume(workout.sets)).toBe(660)
     expect(getWorkoutTotalVolume(workout)).toBe(570)
     expect(getWorkoutTotalVolume({ ...workout, totalVolume: undefined })).toBe(660)

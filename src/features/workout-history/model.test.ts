@@ -1,12 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { WorkoutSession } from '@/lib/types/database'
 import { getLocalCalendarDate } from '@/lib/utils/calendar'
-import {
-  getDeleteCandidateLabel,
-  getLastWorkoutDate,
-  getTimeSinceLastWorkout,
-  removeSessionById,
-} from './model'
+import { getDeleteCandidateLabel, getLastWorkoutDate, getTimeSinceLastWorkout } from './model'
 
 const makeSession = (overrides: Partial<WorkoutSession> = {}): WorkoutSession => ({
   id: 'session-1',
@@ -20,12 +15,6 @@ const makeSession = (overrides: Partial<WorkoutSession> = {}): WorkoutSession =>
 })
 
 describe('workout history model', () => {
-  it('removes sessions by id without mutating other sessions', () => {
-    const sessions = [makeSession(), makeSession({ id: 'session-2', name: 'Pull Day' })]
-
-    expect(removeSessionById(sessions, 'session-1')).toEqual([sessions[1]])
-  })
-
   it('builds friendly delete labels', () => {
     expect(getDeleteCandidateLabel(makeSession({ name: '  Leg Day  ' }))).toBe('Leg Day')
     expect(getDeleteCandidateLabel(makeSession({ name: undefined }))).toBe(

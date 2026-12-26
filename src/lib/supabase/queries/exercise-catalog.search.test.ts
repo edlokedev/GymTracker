@@ -23,7 +23,6 @@ function exercise(name: string, primary: string[], secondary: string[] = []) {
     updated_at: '',
     exercise_categories: { name: 'Strength' },
     search_text: `${name} ${json(primary)} ${json(secondary)}`.toLowerCase(),
-    primary_muscles_text: json(primary).toLowerCase(),
   }
 }
 
@@ -54,19 +53,10 @@ describe('catalog SQL text search', () => {
     expect(from).toHaveBeenCalledTimes(1)
   })
 
-  it('combines general and primary muscle filters', async () => {
+  it('filters by text and paginates ordered results with exact total', async () => {
     const client = stubSupabase({ exercises: rows })
     const result = await exerciseCatalogQueries.search(client, {
       query: 'chest',
-      primary_muscle: 'upper',
-    })
-    expect(result.data.map((row) => row.name)).toEqual(['Cable Fly'])
-  })
-
-  it('filters primary muscle and paginates ordered results with exact total', async () => {
-    const client = stubSupabase({ exercises: rows })
-    const result = await exerciseCatalogQueries.search(client, {
-      primary_muscle: 'chest',
       limit: 1,
       offset: 1,
     })

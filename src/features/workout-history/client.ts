@@ -1,9 +1,8 @@
 import { infiniteQueryOptions, queryOptions } from '@tanstack/react-query'
-import { buildSearchParams, readApiData, readApiSuccess } from '@/lib/api'
+import { buildSearchParams, readApiData } from '@/lib/api'
 import { queryKeys } from '@/lib/api/query-keys'
 import type { WorkoutSessionWithSets } from '@/lib/types/calendar'
 import type { PaginatedResult, WorkoutSession } from '@/lib/types/database'
-import { getLocalCalendarDate } from '@/lib/utils/calendar'
 import type { SelectedWorkout } from './model'
 
 async function fetchWorkoutHistoryPage({
@@ -73,26 +72,4 @@ export function workoutDetailOptions(session: WorkoutSession) {
       return match ? (match as SelectedWorkout) : null
     },
   })
-}
-
-export async function duplicateWorkoutHistorySession(sessionId: string): Promise<WorkoutSession> {
-  const params = buildSearchParams({
-    action: 'duplicate',
-    duplicateId: sessionId,
-  })
-  const response = await fetch(`/api/workout-sessions?${params.toString()}`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ date: getLocalCalendarDate() }),
-  })
-  return readApiData(response, `Failed to duplicate workout: ${response.status}`)
-}
-
-export async function deleteWorkoutHistorySession(sessionId: string): Promise<void> {
-  const params = buildSearchParams({ id: sessionId })
-  const response = await fetch(`/api/workout-sessions?${params.toString()}`, {
-    method: 'DELETE',
-  })
-
-  await readApiSuccess(response, 'Failed to delete workout')
 }

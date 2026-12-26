@@ -7,28 +7,10 @@ import CustomExerciseForm from './CustomExerciseForm'
 import ExerciseSelectorModal from './ExerciseSelectorModal'
 import { EmptyExerciseSelector, SelectedExercisePanel } from './ExerciseSelectorPanel'
 
-export interface RecentExerciseQuickPick {
-  exercise: ExerciseWithParsedFields
-  lastUsedAt?: string
-  useCount?: number
-}
-
-export interface SuggestedExerciseQuickPick {
-  exercise: ExerciseWithParsedFields
-  score?: number
-  reasons?: string[]
-}
-
 interface ExerciseSelectorProps {
   onSelectExercise: (exercise: ExerciseWithParsedFields) => void
   selectedExercise?: ExerciseWithParsedFields | null
-  onClearExercise?: () => void
   className?: string
-  favoriteExercises?: ExerciseWithParsedFields[]
-  favoriteExerciseIds?: string[]
-  recentlyUsedExercises?: RecentExerciseQuickPick[]
-  suggestedExercises?: SuggestedExerciseQuickPick[]
-  onToggleFavorite?: (exercise: ExerciseWithParsedFields) => void
   // Controlled-open trigger: increment this number to open the picker modal
   // programmatically (e.g. a per-exercise "Change exercise" action reusing this
   // single selector instance). Ignored while undefined or 0.
@@ -41,13 +23,7 @@ interface ExerciseSelectorProps {
 export default function ExerciseSelector({
   onSelectExercise,
   selectedExercise,
-  onClearExercise,
   className = '',
-  favoriteExercises = [],
-  favoriteExerciseIds = [],
-  recentlyUsedExercises = [],
-  suggestedExercises = [],
-  onToggleFavorite,
   requestOpenSignal,
   onPickerClose,
 }: ExerciseSelectorProps) {
@@ -87,21 +63,7 @@ export default function ExerciseSelector({
 
   const selectedCategory = library.filters.categoryIds[0] || ''
   const selectedEquipment = library.filters.equipment[0] || ''
-  const effectiveFavoriteExercises =
-    favoriteExercises.length > 0 ? favoriteExercises : library.quickPickLists.favorites
-  const effectiveFavoriteExerciseIds =
-    favoriteExerciseIds.length > 0 ? favoriteExerciseIds : library.favoriteExerciseIds
-  const effectiveRecentlyUsedExercises =
-    recentlyUsedExercises.length > 0 ? recentlyUsedExercises : library.quickPickLists.recent
-  const effectiveSuggestedExercises =
-    suggestedExercises.length > 0 ? suggestedExercises : library.quickPickLists.suggested
-  // Props-supplied lists are already settled by the caller; only the hook-driven
-  // lists can still be in flight.
-  const isLoadingRecent = recentlyUsedExercises.length === 0 && library.isLoadingQuickPicks
-  const isLoadingFavorites = favoriteExercises.length === 0 && library.isLoadingFavorites
-  const effectiveToggleFavorite =
-    onToggleFavorite ??
-    ((exercise: ExerciseWithParsedFields) => library.actions.toggleFavorite(exercise.id))
+  const suggestedExercises = library.quickPickLists.suggested
   const loadSuggestedExercises = library.actions.loadSuggestedExercises
   const clearSuggestedExercises = library.actions.clearSuggestedExercises
 
@@ -111,7 +73,7 @@ export default function ExerciseSelector({
   }, [library.filters.query])
 
   useEffect(() => {
-    if (!isOpen || effectiveSuggestedExercises.length > 0) return
+    if (!isOpen || suggestedExercises.length > 0) return
 
     if (selectedExercise) {
       void loadSuggestedExercises({ exerciseId: selectedExercise.id, limit: 6 })
@@ -121,10 +83,10 @@ export default function ExerciseSelector({
     void clearSuggestedExercises()
   }, [
     clearSuggestedExercises,
-    effectiveSuggestedExercises.length,
     isOpen,
     loadSuggestedExercises,
     selectedExercise,
+    suggestedExercises.length,
   ])
 
   const handleQueryChange = (query: string) => {
@@ -145,12 +107,6 @@ export default function ExerciseSelector({
     closePicker()
   }
 
-  const clearSelection = () => {
-    clearTimeout(queryDebounceRef.current)
-    onClearExercise?.()
-    void library.actions.resetFilters()
-  }
-
   return (
     <div className={`relative ${className}`}>
       {selectedExercise ? (
@@ -158,7 +114,6 @@ export default function ExerciseSelector({
           exercise={selectedExercise}
           onChange={openPicker}
           onPrefetch={prefetchLibrary}
-          onClear={onClearExercise ? clearSelection : undefined}
         />
       ) : (
         <EmptyExerciseSelector onOpen={openPicker} onPrefetch={prefetchLibrary} />
@@ -176,12 +131,12 @@ export default function ExerciseSelector({
         isLoading={library.isLoading}
         isLoadingMore={library.isLoadingMore}
         hasMore={library.hasMore}
-        favoriteExercises={effectiveFavoriteExercises}
-        favoriteExerciseIds={effectiveFavoriteExerciseIds}
-        recentlyUsedExercises={effectiveRecentlyUsedExercises}
-        suggestedExercises={effectiveSuggestedExercises}
-        isLoadingRecent={isLoadingRecent}
-        isLoadingFavorites={isLoadingFavorites}
+        favoriteExercises={library.quickPickLists.favorites}
+        favoriteExerciseIds={library.favoriteExerciseIds}
+        recentlyUsedExercises={library.quickPickLists.recent}
+        suggestedExercises={suggestedExercises}
+        isLoadingRecent={library.isLoadingQuickPicks}
+        isLoadingFavorites={library.isLoadingFavorites}
         onClose={closePicker}
         onQueryChange={handleQueryChange}
         onCategoryChange={(categoryId) => {
@@ -195,7 +150,7 @@ export default function ExerciseSelector({
           })
         }}
         onSelectExercise={handleSelectExercise}
-        onToggleFavorite={effectiveToggleFavorite}
+        onToggleFavorite={(exercise) => void library.actions.toggleFavorite(exercise.id)}
         onLoadMore={() => void library.actions.loadMore()}
         onAddCustomExercise={user ? () => setIsFormOpen(true) : undefined}
       />

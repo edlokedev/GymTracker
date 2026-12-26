@@ -2,10 +2,9 @@ import { type KeyboardEvent, type MutableRefObject, useEffect, useRef, useState 
 import { ScrollArea } from '@/components/ui/ScrollArea'
 import type { ExerciseWithParsedFields } from '@/lib/types/database'
 import { formatExerciseName } from '@/lib/utils/text'
-import type { ExerciseCategory } from '../model'
+import type { ExerciseCategory, RecentExerciseItem, SuggestedExerciseItem } from '../model'
 import { FavoriteStarButton } from './ExerciseCard'
 import ExerciseMediaFrame from './ExerciseMediaFrame'
-import type { RecentExerciseQuickPick, SuggestedExerciseQuickPick } from './ExerciseSelector'
 
 interface ExerciseSelectorModalProps {
   isOpen: boolean
@@ -21,8 +20,8 @@ interface ExerciseSelectorModalProps {
   hasMore: boolean
   favoriteExercises: ExerciseWithParsedFields[]
   favoriteExerciseIds: string[]
-  recentlyUsedExercises: RecentExerciseQuickPick[]
-  suggestedExercises: SuggestedExerciseQuickPick[]
+  recentlyUsedExercises: RecentExerciseItem[]
+  suggestedExercises: SuggestedExerciseItem[]
   isLoadingRecent?: boolean
   isLoadingFavorites?: boolean
   onClose: () => void
@@ -348,7 +347,7 @@ function SearchPanel({
                 key={item.exercise.id}
                 exercise={item.exercise}
                 rank={index + 1}
-                meta={item.reasons?.slice(0, 2).join(' + ')}
+                meta={item.reasons.slice(0, 2).join(' + ')}
                 isFavorite={favoriteExerciseIds.includes(item.exercise.id)}
                 onSelectExercise={onSelectExercise}
                 onToggleFavorite={onToggleFavorite}
@@ -382,7 +381,7 @@ function RecentPanel({
   onToggleFavorite,
 }: {
   active: boolean
-  items: RecentExerciseQuickPick[]
+  items: RecentExerciseItem[]
   isLoading: boolean
   favoriteExerciseIds: string[]
   onSelectExercise: (exercise: ExerciseWithParsedFields) => void
@@ -414,10 +413,9 @@ function RecentPanel({
   )
 }
 
-function getRecentExerciseMeta(item: RecentExerciseQuickPick) {
-  if (item.useCount && item.useCount > 1) return `Used ${item.useCount} times`
-  if (item.lastUsedAt) return 'Used recently'
-  return undefined
+function getRecentExerciseMeta(item: RecentExerciseItem) {
+  if (item.useCount > 1) return `Used ${item.useCount} times`
+  return 'Used recently'
 }
 
 function FavoritesPanel({

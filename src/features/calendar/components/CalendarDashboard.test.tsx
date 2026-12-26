@@ -1,7 +1,8 @@
 import { render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createQueryWrapper } from '../../../../test/queryWrapper'
-import { CalendarDashboard } from './CalendarDashboard'
+import { useCalendarData } from '../useCalendarData'
+import { CalendarDashboardContent } from './CalendarDashboard'
 
 // Mock the dependencies
 vi.mock('@/lib/auth', () => ({
@@ -49,18 +50,15 @@ vi.mock('../useCalendarData', () => ({
       isModalOpen: false,
       selectedDate: null,
       selectedWorkout: null,
-      calendarView: 'rolling',
     },
     actions: {
       refreshData: vi.fn(),
       navigateMonth: vi.fn(),
       setCurrentDate: vi.fn(),
-      setCalendarView: vi.fn(),
       openWorkoutModal: vi.fn(),
       closeWorkoutModal: vi.fn(),
       selectDate: vi.fn(),
     },
-    workoutEvents: [],
   }),
 }))
 
@@ -69,7 +67,13 @@ vi.mock('../useCalendarData', () => ({
 // Mock fetch for API calls
 global.fetch = vi.fn()
 
-describe('CalendarDashboard', () => {
+const user = { id: 'test-user-id', email: 'test@example.com', name: 'Test User' } as never
+
+function Harness() {
+  return <CalendarDashboardContent calendar={useCalendarData('test-user-id')} user={user} />
+}
+
+describe('CalendarDashboardContent', () => {
   afterEach(() => {
     vi.useRealTimers()
   })
@@ -101,7 +105,7 @@ describe('CalendarDashboard', () => {
     } as Response)
 
     const { wrapper } = createQueryWrapper()
-    render(<CalendarDashboard />, { wrapper })
+    render(<Harness />, { wrapper })
 
     // Check date range text
     // Logic: Today (Feb 25) - 30 days = Jan 26

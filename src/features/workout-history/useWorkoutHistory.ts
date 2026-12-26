@@ -1,14 +1,10 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { deleteWorkoutSession, duplicateWorkoutSession } from '@/features/workout-session/client'
 import { invalidateWorkoutSessionData } from '@/lib/api/invalidate-workout-session-data'
 import type { WorkoutSession } from '@/lib/types/database'
 import { parseCalendarDate } from '@/lib/utils/calendar'
-import {
-  deleteWorkoutHistorySession,
-  duplicateWorkoutHistorySession,
-  workoutDetailOptions,
-  workoutHistoryListOptions,
-} from './client'
+import { workoutDetailOptions, workoutHistoryListOptions } from './client'
 import { getDeleteCandidateLabel, getLastWorkoutDate, type WorkoutHistoryMode } from './model'
 
 interface UseWorkoutHistoryOptions {
@@ -116,7 +112,7 @@ export function useWorkoutHistory({
 
   // --- Duplicate (its own mutation → its own error, never the delete UI) ---
   const duplicateMutation = useMutation({
-    mutationFn: (sessionId: string) => duplicateWorkoutHistorySession(sessionId),
+    mutationFn: (sessionId: string) => duplicateWorkoutSession(sessionId),
     onSuccess: (duplicated) => {
       onDuplicated?.(duplicated)
       invalidateSessionViews()
@@ -155,7 +151,7 @@ export function useWorkoutHistory({
   )
 
   const deleteMutation = useMutation({
-    mutationFn: (sessionId: string) => deleteWorkoutHistorySession(sessionId),
+    mutationFn: (sessionId: string) => deleteWorkoutSession(sessionId),
     onSuccess: (_data, sessionId) => {
       removeDeletedSession(sessionId)
     },

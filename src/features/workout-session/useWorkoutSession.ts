@@ -1,5 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { exerciseHistoryOptions } from '@/features/exercise-library/client'
+import type { HistoricalExerciseSet } from '@/features/exercise-library/model'
 import { isVideoWorkout } from '@/features/video-workout/model'
 import { invalidateWorkoutSessionData } from '@/lib/api/invalidate-workout-session-data'
 import { queryKeys } from '@/lib/api/query-keys'
@@ -22,9 +24,7 @@ import {
   updateWorkoutSession,
   updateWorkoutSet,
   type WorkoutSessionWriteInput,
-  type WorkoutSetHistoryItem,
   workoutSessionDetailOptions,
-  workoutSetHistoryOptions,
 } from './client'
 import {
   addExerciseToWorkout,
@@ -54,12 +54,6 @@ interface UseWorkoutSessionOptions {
   requestedSessionId?: string
   initialTemplateId?: string
   onSessionSave?: (session: WorkoutSession) => void
-  onSessionComplete?: (session: WorkoutSession) => void
-  onSessionDelete?: (sessionId: string) => void | Promise<void>
-}
-
-function todayString(): string {
-  return getLocalCalendarDate()
 }
 
 function nowISOString(): string {
@@ -77,8 +71,6 @@ export function useWorkoutSession({
   requestedSessionId,
   initialTemplateId,
   onSessionSave,
-  onSessionComplete,
-  onSessionDelete,
 }: UseWorkoutSessionOptions) {
   const queryClient = useQueryClient()
   const existingSessionId = existingSession?.id
@@ -87,7 +79,7 @@ export function useWorkoutSession({
   const [sessionName, setSessionName] = useState(existingSession?.name || '')
   const [sessionNotes, setSessionNotes] = useState(existingSession?.notes || '')
   const [sessionLocation, setSessionLocation] = useState(existingSession?.location_name || '')
-  const [sessionDate, setSessionDate] = useState(existingSession?.date || todayString())
+  const [sessionDate, setSessionDate] = useState(existingSession?.date || getLocalCalendarDate())
   const [selectedExercise, setSelectedExercise] = useState<ExerciseWithParsedFields | null>(null)
   const [activeExerciseId, setActiveExerciseId] = useState<string | null>(null)
   const [sessionStartTime, setSessionStartTime] = useState(
@@ -168,7 +160,7 @@ export function useWorkoutSession({
     setSessionName('')
     setSessionNotes('')
     setSessionLocation('')
-    setSessionDate(todayString())
+    setSessionDate(getLocalCalendarDate())
     setSelectedExercise(null)
     setActiveExerciseId(null)
     setSessionStartTime(nowISOString())
@@ -181,7 +173,7 @@ export function useWorkoutSession({
   }, [])
 
   const mapHistoryItemToWorkoutSet = useCallback(
-    (exerciseId: string, item: WorkoutSetHistoryItem): WorkoutSet => ({
+    (exerciseId: string, item: HistoricalExerciseSet): WorkoutSet => ({
       id: item.id,
       workout_id: '',
       exercise_id: exerciseId,
@@ -206,7 +198,7 @@ export function useWorkoutSession({
   const loadLastPerformanceDefaults = useCallback(
     async (exerciseId: string) => {
       try {
-        const [lastSet] = await queryClient.fetchQuery(workoutSetHistoryOptions(exerciseId, 1))
+        const [lastSet] = await queryClient.fetchQuery(exerciseHistoryOptions(exerciseId, 1))
         if (!lastSet) return
 
         setLastPerformanceByExerciseId((current) => ({
@@ -232,7 +224,7 @@ export function useWorkoutSession({
 
       const results = await Promise.allSettled(
         uniqueIds.map(async (id) => {
-          const [lastSet] = await queryClient.fetchQuery(workoutSetHistoryOptions(id, 1))
+          const [lastSet] = await queryClient.fetchQuery(exerciseHistoryOptions(id, 1))
           return lastSet ? ([id, mapHistoryItemToWorkoutSet(id, lastSet)] as const) : null
         }),
       )
@@ -374,7 +366,7 @@ export function useWorkoutSession({
     setSessionName(existingSession?.name || '')
     setSessionNotes(existingSession?.notes || '')
     setSessionLocation(existingSession?.location_name || '')
-    setSessionDate(existingSession?.date || todayString())
+    setSessionDate(existingSession?.date || getLocalCalendarDate())
     setSessionStartTime(existingSession?.start_time || nowISOString())
     // Exercises / active / last-performance are refreshed by the bootstrap query
     // seed below (not cleared here) to avoid an empty-list flash between the
@@ -561,7 +553,6 @@ export function useWorkoutSession({
     mutationFn: (id: string) => completeWorkoutSession(id),
     onSuccess: (completedSession) => {
       setSession(completedSession)
-      onSessionComplete?.(completedSession)
       invalidateSessionViews({ withSets: false })
     },
   })
@@ -596,12 +587,6 @@ export function useWorkoutSession({
     try {
       await deleteSessionMutation.mutateAsync(session.id)
 
-      if (onSessionDelete) {
-        await onSessionDelete(session.id)
-        finishCommand()
-        return true
-      }
-
       setClosedSessionId(session.id)
       resetSession()
       finishCommand()
@@ -611,15 +596,7 @@ export function useWorkoutSession({
       failCommand(error, 'Failed to delete workout')
       return false
     }
-  }, [
-    beginCommand,
-    deleteSessionMutation,
-    failCommand,
-    finishCommand,
-    onSessionDelete,
-    resetSession,
-    session,
-  ])
+  }, [beginCommand, deleteSessionMutation, failCommand, finishCommand, resetSession, session])
 
   // --- Exercise + set editing ---
 

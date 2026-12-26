@@ -6,7 +6,6 @@ export type TrackingType = 'strength' | 'cardio' | 'timed'
 
 export const trackingTypes: TrackingType[] = ['strength', 'cardio', 'timed']
 
-const CUSTOM_ID_PREFIX = 'custom-'
 const MAX_NAME_LENGTH = 120
 
 // Shape the form binds to. Strings/arrays so inputs map 1:1 to fields.
@@ -55,14 +54,6 @@ export const emptyCustomExerciseDraft: CustomExerciseDraft = {
   instructions: [],
   gifPath: '',
   previewImagePath: '',
-}
-
-export function customExerciseId(): string {
-  return `${CUSTOM_ID_PREFIX}${crypto.randomUUID()}`
-}
-
-export function isCustomExerciseId(id: string): boolean {
-  return id.startsWith(CUSTOM_ID_PREFIX)
 }
 
 function nullableTrimmed(value: string): string | null {

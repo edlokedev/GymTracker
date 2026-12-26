@@ -114,8 +114,6 @@ describe('useCalendarData', () => {
     expect(url.searchParams.get('start')).toBeTruthy()
     expect(url.searchParams.get('end')).toBeTruthy()
     expect(result.current.state.workoutData).toHaveLength(1)
-    expect(result.current.workoutEvents).toHaveLength(1)
-    expect(result.current.workoutEvents[0].title).toBe('1 workout')
   })
 
   it('does not fetch when userId is empty (auth gate)', async () => {

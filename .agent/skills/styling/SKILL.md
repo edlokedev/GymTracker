@@ -32,7 +32,6 @@ All components must be designed mobile-first:
 ## File Roles
 
 - `src/styles.css` — Global import, base resets, design tokens, component layers
-- `tailwind.config.ts` — Theme extensions (colors, fonts, shadows)
 - `vite.config.ts` — Includes `@tailwindcss/vite` plugin
 
 ## Design Tokens
@@ -43,8 +42,6 @@ Define in `:root` for semantic naming:
 :root {
   /* Primary Brand */
   --color-brand: #3b82f6;
-  --color-brand-accent: #10b981;
-  --color-brand-muted: #6b7280;
   
   /* Dashboard Surfaces */
   --color-surface-primary: #ffffff;
@@ -52,7 +49,6 @@ Define in `:root` for semantic naming:
   --color-surface-elevated: #f1f5f9;
   
   /* Data Visualization */
-  --color-success: #10b981;
   --color-warning: #f59e0b;
   --color-danger: #ef4444;
   --color-info: #3b82f6;
@@ -64,11 +60,9 @@ Define in `:root` for semantic naming:
   
   /* Borders & Dividers */
   --color-border: #e2e8f0;
-  --color-border-muted: #f1f5f9;
   
   /* Gradients */
   --gradient-primary: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
-  --gradient-success: linear-gradient(135deg, #10b981 0%, #059669 100%);
   --gradient-surface: linear-gradient(145deg, #ffffff 0%, #f8fafc 100%);
 }
 
@@ -82,7 +76,6 @@ Define in `:root` for semantic naming:
     --color-text-secondary: #cbd5e1;
     --color-text-muted: #64748b;
     --color-border: #334155;
-    --color-border-muted: #1e293b;
     --gradient-surface: linear-gradient(145deg, #1e293b 0%, #0f172a 100%);
   }
 }
@@ -102,24 +95,6 @@ Define in `:root` for semantic naming:
 }
 .fitness-card:hover {
   box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
-  transform: translateY(-1px);
-}
-```
-
-### Workout Stat
-```css
-.workout-stat {
-  background: var(--color-surface-secondary);
-  border: 1px solid var(--color-border-muted);
-  border-radius: 0.75rem;
-  padding: 1.25rem;
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-  transition: all 0.2s ease;
-}
-.workout-stat:hover {
-  background: var(--color-surface-elevated);
   transform: translateY(-1px);
 }
 ```
@@ -167,7 +142,6 @@ Define in `:root` for semantic naming:
 
 ```css
 @layer utilities {
-  .focus-ring { box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.4); }
   .glass-effect { backdrop-filter: blur(12px); background: rgba(255, 255, 255, 0.8); }
   .exercise-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.5rem; }
   .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; }
