@@ -1,14 +1,11 @@
 @import "tailwindcss";
 @import "./styles/calendar.css";
-@source "../node_modules/@ilamy/calendar/dist/**/*.js";
 
 /* Minimal base overrides (avoid advanced theme() usage to satisfy raw CSS linters) */
 @layer base {
   :root {
     /* Primary Brand - Updated per CAL-001 */
     --color-brand: #2563eb;
-    --color-brand-accent: #f59e0b;
-    --color-brand-muted: #64748b;
 
     /* Dashboard Surfaces */
     --color-surface-primary: #ffffff;
@@ -16,7 +13,6 @@
     --color-surface-elevated: #f1f5f9;
 
     /* Data Visualization */
-    --color-success: #10b981;
     --color-warning: #f59e0b;
     --color-danger: #ef4444;
     --color-info: #3b82f6;
@@ -28,11 +24,9 @@
 
     /* Borders & Dividers */
     --color-border: #e2e8f0;
-    --color-border-muted: #f1f5f9;
 
     /* Gradients */
     --gradient-primary: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
-    --gradient-success: linear-gradient(135deg, #10b981 0%, #059669 100%);
     --gradient-surface: linear-gradient(145deg, #ffffff 0%, #f8fafc 100%);
   }
 
@@ -46,7 +40,6 @@
       --color-text-secondary: #cbd5e1;
       --color-text-muted: #64748b;
       --color-border: #334155;
-      --color-border-muted: #1e293b;
       --gradient-surface: linear-gradient(145deg, #1e293b 0%, #0f172a 100%);
     }
   }
@@ -195,75 +188,9 @@
     background-clip: text;
     -webkit-text-fill-color: transparent;
   }
-
-  /* Modal Responsive Patterns - Mobile First */
-  .modal-container {
-    position: fixed;
-    inset: 0;
-    z-index: 50;
-    display: flex;
-    align-items: end;
-    justify-content: center;
-    padding: 1rem;
-  }
-
-  @media (min-width: 640px) {
-    .modal-container {
-      align-items: center;
-      padding: 2rem;
-    }
-  }
-
-  .modal-content {
-    background: var(--color-surface-primary);
-    border-radius: 1rem 1rem 0 0;
-    max-height: 85vh;
-    width: 100%;
-    max-width: 28rem;
-    border: 1px solid var(--color-border);
-    box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
-    overflow: hidden;
-    animation: slideUp 0.3s ease-out;
-  }
-
-  @media (min-width: 640px) {
-    .modal-content {
-      border-radius: 1rem;
-      max-width: 32rem;
-      animation: fadeIn 0.3s ease-out;
-    }
-  }
-
-  @keyframes slideUp {
-    from {
-      transform: translateY(100%);
-      opacity: 0;
-    }
-
-    to {
-      transform: translateY(0);
-      opacity: 1;
-    }
-  }
-
-  @keyframes fadeIn {
-    from {
-      transform: scale(0.95);
-      opacity: 0;
-    }
-
-    to {
-      transform: scale(1);
-      opacity: 1;
-    }
-  }
 }
 
 @layer utilities {
-  .focus-ring {
-    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.4);
-  }
-
   .app-scrollbar {
     scrollbar-width: thin;
     scrollbar-color: rgba(96, 165, 250, 0.65) transparent;
