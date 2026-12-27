@@ -78,13 +78,12 @@ export default function ExerciseSelector({
   const suggestionAnchorId = suggestFromExerciseId ?? selectedExercise?.id
 
   useEffect(() => {
-    if (!isOpen) return
-
-    if (suggestionAnchorId) {
+    if (isOpen && suggestionAnchorId) {
       void loadSuggestedExercises({ exerciseId: suggestionAnchorId, limit: 6 })
       return
     }
 
+    // Also on close, so a reopened picker never flashes the previous exercise's.
     clearSuggestedExercises()
   }, [clearSuggestedExercises, isOpen, loadSuggestedExercises, suggestionAnchorId])
 
