@@ -35,10 +35,15 @@ supabase db push
 `db push` applies every file under `supabase/migrations/` to the linked remote
 project.
 
-**Existing production database:** don't use `db push`. Its migration history
-was recorded under other version numbers than the files here, so the CLI sees a
-mismatch. Apply each new migration on its own, and before deploying the code
-that needs it.
+**Existing production database:** apply a new migration before deploying the
+code that needs it, and keep the version numbers the same on both sides:
+
+- With the CLI, run `supabase db push --dry-run` first. It must list only the
+  new file. If it lists anything else or reports a mismatch, stop and compare
+  with `supabase migration list`; don't add `--include-all`.
+- The dashboard and the Supabase MCP tool record a migration under the time it
+  was applied, not under the file's number. Rename the file to the recorded
+  version afterwards.
 
 ## 3. Seed the exercise catalog
 
