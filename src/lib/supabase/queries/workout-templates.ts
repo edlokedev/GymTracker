@@ -1,5 +1,5 @@
 import { getNextWorkoutRecommendation } from '@/features/workout-templates/model'
-import { assertPostgresOk, BadRequestError, conflict } from '../../api/errors'
+import { assertPostgresOk, BadRequestError, conflict, notFound } from '../../api/errors'
 import type {
   ExerciseWithParsedFields,
   NextWorkoutResponse,
@@ -283,46 +283,34 @@ export const workoutTemplateQueries = {
     return workoutTemplateQueries.getById(supabase, template.id)
   },
 
+  // Saves the details and the exercises together through the
+  // `update_workout_template` SQL function: if any part fails, nothing changes.
   async update(
     supabase: SB,
     id: string,
     input: UpdateWorkoutTemplateInput,
   ): Promise<WorkoutTemplateWithExercises | null> {
+    if (input.exercises != null && !Array.isArray(input.exercises)) {
+      throw new BadRequestError('exercises must be an array')
+    }
+
     const patch: Record<string, unknown> = {}
     if (input.name !== undefined) patch.name = input.name
     if (input.notes !== undefined) patch.notes = input.notes
     if (input.is_archived !== undefined) patch.is_archived = input.is_archived
 
-    if (Object.keys(patch).length > 0) {
-      const { error } = await queryClient(supabase)
-        .from('workout_templates')
-        .update(patch)
-        .eq('id', id)
-      assertPostgresOk(error)
-    }
-
-    if (input.exercises) {
-      const { error: deleteError } = await queryClient(supabase)
-        .from('workout_template_exercises')
-        .delete()
-        .eq('template_id', id)
-      assertPostgresOk(deleteError)
-
-      if (input.exercises.length > 0) {
-        const { error: insertError } = await queryClient(supabase)
-          .from('workout_template_exercises')
-          .insert(
-            input.exercises.map((exercise, index) => ({
-              template_id: id,
-              exercise_id: exercise.exerciseId,
-              position: index + 1,
-              target_sets: exercise.targetSets ?? null,
-              notes: exercise.notes ?? null,
-            })),
-          )
-        assertPostgresOk(insertError)
-      }
-    }
+    const { error } = await queryClient(supabase).rpc('update_workout_template', {
+      p_template_id: id,
+      p_patch: patch,
+      p_exercises:
+        input.exercises?.map((exercise) => ({
+          exercise_id: exercise.exerciseId,
+          target_sets: exercise.targetSets ?? null,
+          notes: exercise.notes ?? null,
+        })) ?? null,
+    })
+    if (error?.code === 'GYM04') notFound('Template not found')
+    assertPostgresOk(error)
 
     return workoutTemplateQueries.getById(supabase, id)
   },
