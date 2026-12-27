@@ -1,81 +1,42 @@
-# OAuth Setup Instructions
+# Google sign-in
 
-## Google OAuth Configuration
+Gymmie signs in with Google only, through Supabase Auth. The app itself never
+sees the Google client secret: Google sends the user back to Supabase, and
+Supabase sends them on to the app's `/auth/callback`
+(`src/routes/auth.callback.tsx`), which sets the session cookies.
 
-To enable Google OAuth login, you need to:
+## 1. Create the Google client
 
-### 1. Create Google OAuth Credentials
+In the [Google Auth Platform console](https://console.cloud.google.com/auth/clients),
+create an OAuth client of type **Web application**:
 
-1. Go to [Google Cloud Console](https://console.cloud.google.com/)
-2. Create a new project or select an existing one
-3. Enable the Google+ API or Google OAuth API
-4. Go to "Credentials" → "Create Credentials" → "OAuth client ID"
-5. Choose "Web application" as the application type
-6. Add authorized redirect URIs:
-   - `http://localhost:3000/api/auth/callback/google` (for development)
-   - `https://yourdomain.com/api/auth/callback/google` (for production)
+- **Authorized JavaScript origins:** the app's own addresses, e.g.
+  `https://<your-domain>` and `http://localhost:3000`.
+- **Authorized redirect URIs:** the Supabase callback, not the app's:
+  `https://<project-ref>.supabase.co/auth/v1/callback`. The Supabase dashboard
+  shows the exact address on the Google provider page.
 
-### 2. Set Environment Variables
+## 2. Turn it on in Supabase
 
-Create a `.env` file in your project root:
+1. **Authentication → Providers → Google:** enable it and paste the client ID
+   and client secret. They live here only, not in `.env` or in Vercel.
+2. **Authentication → URL Configuration:**
+   - **Site URL:** `https://<your-domain>`
+   - **Redirect URLs:** `https://<your-domain>/auth/callback` and
+     `http://localhost:3000/auth/callback`, plus any preview address you want
+     to sign in on.
 
-```bash
-# Copy from .env.example and fill in your values
-cp .env.example .env
-```
+## 3. Try it
 
-Then edit `.env` with your actual values:
+Fill in the Supabase values in `.env.local` (see `.env.example`), then run
+`bun run dev`, open <http://localhost:3000> and sign in.
 
-```env
-# Google OAuth Configuration
-GOOGLE_CLIENT_ID=your_actual_google_client_id_here
-GOOGLE_CLIENT_SECRET=your_actual_google_client_secret_here
+`VITE_SITE_URL` decides which address the sign-in returns to. Leave it unset
+locally: the app then uses the address it is open on.
 
-# Database
-DATABASE_URL=file:./database.sqlite
+## With a local Supabase
 
-# Better Auth Secret (generate a random 32+ character string)
-BETTER_AUTH_SECRET=your_32_character_random_secret_here
-```
-
-### 3. Generate a Secret Key
-
-For `BETTER_AUTH_SECRET`, generate a random string:
-
-```bash
-# Option 1: Use Node.js
-node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
-
-# Option 2: Use OpenSSL
-openssl rand -hex 32
-
-# Option 3: Use online generator (for development only)
-# Visit: https://generate-secret.vercel.app/32
-```
-
-### 4. Database Setup
-
-The database will be automatically created when you first run the app. The OAuth tables are already included in the schema.
-
-### 5. Testing
-
-1. Start the development server: `npm run dev`
-2. Visit `http://localhost:3000`
-3. You should see the login page
-4. Click "Sign in with Google" to test the OAuth flow
-
-## Production Deployment
-
-For production:
-
-1. Set up your production Google OAuth credentials with the correct redirect URI
-2. Use secure environment variables (never commit `.env` to git)
-3. Generate a strong random secret for `BETTER_AUTH_SECRET`
-4. Configure your production base URL in the auth config
-
-## Security Notes
-
-- Never commit `.env` files to version control
-- Use strong random secrets in production
-- Keep your Google OAuth credentials secure
-- Configure proper CORS settings for your domain
+See [deployment/supabase-local.md](deployment/supabase-local.md). The local
+stack reads the Google client from `SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID`
+and `SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET` (`supabase/config.toml`), and its
+Google redirect URI is `http://127.0.0.1:54321/auth/v1/callback`.

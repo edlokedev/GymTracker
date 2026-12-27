@@ -15,8 +15,6 @@
 		"lint": "biome check .",
 		"lint:fix": "biome check --fix .",
 		"format": "biome format --write .",
-		"format:touched": "bash scripts/format-touched.sh",
-		"format:staged": "bash scripts/format-touched.sh --staged",
 		"prepare": "husky"
 	},
 	"dependencies": {
