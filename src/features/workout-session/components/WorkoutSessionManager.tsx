@@ -831,6 +831,7 @@ export default function WorkoutSessionManager({
           <ExerciseSelector
             onSelectExercise={handlePickerSelect}
             selectedExercise={selectedExercise}
+            suggestFromExerciseId={changingExerciseId}
             requestOpenSignal={pickerOpenSignal}
             onPickerClose={() => setChangingExerciseId(null)}
           />

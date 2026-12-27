@@ -50,10 +50,16 @@ const selectorExercise = vi.hoisted(() =>
 vi.mock('@/features/exercise-library/components/ExerciseSelector', () => ({
   default: ({
     onSelectExercise,
+    suggestFromExerciseId,
   }: {
     onSelectExercise: (exercise: ExerciseWithParsedFields) => void
+    suggestFromExerciseId?: string | null
   }) => (
-    <button type="button" onClick={() => onSelectExercise(selectorExercise())}>
+    <button
+      type="button"
+      data-suggest-from={suggestFromExerciseId ?? 'none'}
+      onClick={() => onSelectExercise(selectorExercise())}
+    >
       Select mocked exercise
     </button>
   ),
@@ -733,6 +739,26 @@ describe('WorkoutSessionManager', () => {
       }),
     )
     await waitFor(() => expect(screen.queryByLabelText('Delete workout')).not.toBeInTheDocument())
+  })
+
+  it('asks the picker for suggestions only while an exercise is being changed', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => Response.json({ success: true, data: makeWorkoutDetails() })),
+    )
+
+    renderManager(<WorkoutSessionManager existingSession={makeSession()} />)
+
+    await screen.findByRole('heading', { name: 'Bench Press' })
+    const picker = screen.getByRole('button', { name: 'Select mocked exercise' })
+    expect(picker).toHaveAttribute('data-suggest-from', 'none')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Change Bench Press' }))
+    expect(picker).toHaveAttribute('data-suggest-from', 'bench-press')
+
+    const banner = screen.getByText('Pick a replacement exercise.').parentElement as HTMLElement
+    fireEvent.click(within(banner).getByRole('button', { name: 'Cancel' }))
+    expect(picker).toHaveAttribute('data-suggest-from', 'none')
   })
 
   it('shows a busy confirm button while an exercise change is in flight', async () => {

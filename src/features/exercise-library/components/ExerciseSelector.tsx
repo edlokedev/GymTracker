@@ -10,6 +10,8 @@ import { EmptyExerciseSelector, SelectedExercisePanel } from './ExerciseSelector
 interface ExerciseSelectorProps {
   onSelectExercise: (exercise: ExerciseWithParsedFields) => void
   selectedExercise?: ExerciseWithParsedFields | null
+  // Exercise being replaced: the picker suggests similar ones to swap in.
+  suggestFromExerciseId?: string | null
   className?: string
   // Controlled-open trigger: increment this number to open the picker modal
   // programmatically (e.g. a per-exercise "Change exercise" action reusing this
@@ -23,6 +25,7 @@ interface ExerciseSelectorProps {
 export default function ExerciseSelector({
   onSelectExercise,
   selectedExercise,
+  suggestFromExerciseId,
   className = '',
   requestOpenSignal,
   onPickerClose,
@@ -72,22 +75,17 @@ export default function ExerciseSelector({
     setInputQuery(library.filters.query)
   }, [library.filters.query])
 
-  useEffect(() => {
-    if (!isOpen || suggestedExercises.length > 0) return
+  const suggestionAnchorId = suggestFromExerciseId ?? selectedExercise?.id
 
-    if (selectedExercise) {
-      void loadSuggestedExercises({ exerciseId: selectedExercise.id, limit: 6 })
+  useEffect(() => {
+    if (isOpen && suggestionAnchorId) {
+      void loadSuggestedExercises({ exerciseId: suggestionAnchorId, limit: 6 })
       return
     }
 
-    void clearSuggestedExercises()
-  }, [
-    clearSuggestedExercises,
-    isOpen,
-    loadSuggestedExercises,
-    selectedExercise,
-    suggestedExercises.length,
-  ])
+    // Also on close, so a reopened picker never flashes the previous exercise's.
+    clearSuggestedExercises()
+  }, [clearSuggestedExercises, isOpen, loadSuggestedExercises, suggestionAnchorId])
 
   const handleQueryChange = (query: string) => {
     setInputQuery(query)
@@ -151,6 +149,7 @@ export default function ExerciseSelector({
         }}
         onSelectExercise={handleSelectExercise}
         onToggleFavorite={(exercise) => void library.actions.toggleFavorite(exercise.id)}
+        isFavoriteToggleBusy={library.togglingFavoriteId !== null}
         onLoadMore={() => void library.actions.loadMore()}
         onAddCustomExercise={user ? () => setIsFormOpen(true) : undefined}
       />

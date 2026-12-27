@@ -30,6 +30,8 @@ interface ExerciseSelectorModalProps {
   onEquipmentChange: (equipment: string) => void
   onSelectExercise: (exercise: ExerciseWithParsedFields) => void
   onToggleFavorite?: (exercise: ExerciseWithParsedFields) => void
+  // True while a favourite is saving: every star is disabled, as on /exercises.
+  isFavoriteToggleBusy?: boolean
   onLoadMore: () => void
   onAddCustomExercise?: () => void
 }
@@ -86,6 +88,7 @@ export default function ExerciseSelectorModal({
   onEquipmentChange,
   onSelectExercise,
   onToggleFavorite,
+  isFavoriteToggleBusy,
   onLoadMore,
   onAddCustomExercise,
 }: ExerciseSelectorModalProps) {
@@ -152,6 +155,7 @@ export default function ExerciseSelectorModal({
           onEquipmentChange={onEquipmentChange}
           onSelectExercise={onSelectExercise}
           onToggleFavorite={onToggleFavorite}
+          isFavoriteToggleBusy={isFavoriteToggleBusy}
           onLoadMore={onLoadMore}
         />
         <RecentPanel
@@ -161,6 +165,7 @@ export default function ExerciseSelectorModal({
           favoriteExerciseIds={favoriteExerciseIds}
           onSelectExercise={onSelectExercise}
           onToggleFavorite={onToggleFavorite}
+          isFavoriteToggleBusy={isFavoriteToggleBusy}
         />
         <FavoritesPanel
           active={activeTab === 'favorites'}
@@ -169,6 +174,7 @@ export default function ExerciseSelectorModal({
           favoriteExerciseIds={favoriteExerciseIds}
           onSelectExercise={onSelectExercise}
           onToggleFavorite={onToggleFavorite}
+          isFavoriteToggleBusy={isFavoriteToggleBusy}
           onJumpToSearch={jumpToSearchTab}
         />
       </div>
@@ -297,6 +303,7 @@ function SearchPanel({
   onEquipmentChange,
   onSelectExercise,
   onToggleFavorite,
+  isFavoriteToggleBusy,
   onLoadMore,
 }: Pick<
   ExerciseSelectorModalProps,
@@ -317,6 +324,7 @@ function SearchPanel({
   | 'onEquipmentChange'
   | 'onSelectExercise'
   | 'onToggleFavorite'
+  | 'isFavoriteToggleBusy'
   | 'onLoadMore'
 > & { active: boolean }) {
   // Suggested only surfaces on a "blank" search: nonempty suggestions, no
@@ -351,6 +359,7 @@ function SearchPanel({
                 isFavorite={favoriteExerciseIds.includes(item.exercise.id)}
                 onSelectExercise={onSelectExercise}
                 onToggleFavorite={onToggleFavorite}
+                isFavoriteToggleBusy={isFavoriteToggleBusy}
               />
             ))}
           </section>
@@ -365,6 +374,7 @@ function SearchPanel({
           favoriteExerciseIds={favoriteExerciseIds}
           onSelectExercise={onSelectExercise}
           onToggleFavorite={onToggleFavorite}
+          isFavoriteToggleBusy={isFavoriteToggleBusy}
           onLoadMore={onLoadMore}
         />
       </ScrollArea>
@@ -379,6 +389,7 @@ function RecentPanel({
   favoriteExerciseIds,
   onSelectExercise,
   onToggleFavorite,
+  isFavoriteToggleBusy,
 }: {
   active: boolean
   items: RecentExerciseItem[]
@@ -386,6 +397,7 @@ function RecentPanel({
   favoriteExerciseIds: string[]
   onSelectExercise: (exercise: ExerciseWithParsedFields) => void
   onToggleFavorite?: (exercise: ExerciseWithParsedFields) => void
+  isFavoriteToggleBusy?: boolean
 }) {
   return (
     <PickerTabPanel id="recent" active={active}>
@@ -402,6 +414,7 @@ function RecentPanel({
                 isFavorite={favoriteExerciseIds.includes(item.exercise.id)}
                 onSelectExercise={onSelectExercise}
                 onToggleFavorite={onToggleFavorite}
+                isFavoriteToggleBusy={isFavoriteToggleBusy}
               />
             ))}
           </div>
@@ -425,6 +438,7 @@ function FavoritesPanel({
   favoriteExerciseIds,
   onSelectExercise,
   onToggleFavorite,
+  isFavoriteToggleBusy,
   onJumpToSearch,
 }: {
   active: boolean
@@ -433,6 +447,7 @@ function FavoritesPanel({
   favoriteExerciseIds: string[]
   onSelectExercise: (exercise: ExerciseWithParsedFields) => void
   onToggleFavorite?: (exercise: ExerciseWithParsedFields) => void
+  isFavoriteToggleBusy?: boolean
   onJumpToSearch: () => void
 }) {
   const listRef = useRef<HTMLDivElement>(null)
@@ -451,9 +466,10 @@ function FavoritesPanel({
       pendingFocusIndexRef.current = null
       return
     }
-    // A refetch can re-render the loading state between unstar and settle;
-    // hold the pending index until there is something to focus.
-    if (isLoading) return
+    // A refetch can re-render the loading state between unstar and settle, and
+    // the stars stay disabled until the toggle settles; hold the pending index
+    // until there is something that can take focus.
+    if (isLoading || isFavoriteToggleBusy) return
 
     if (favoriteCount > 0) {
       const stars = listRef.current?.querySelectorAll<HTMLButtonElement>('button[aria-pressed]')
@@ -463,7 +479,7 @@ function FavoritesPanel({
       emptyCtaRef.current?.focus()
     }
     pendingFocusIndexRef.current = null
-  }, [favoriteCount, isLoading, active])
+  }, [favoriteCount, isLoading, isFavoriteToggleBusy, active])
 
   const handleToggleFavorite = onToggleFavorite
     ? (exercise: ExerciseWithParsedFields, index: number) => {
@@ -490,6 +506,7 @@ function FavoritesPanel({
                     ? (toggled) => handleToggleFavorite(toggled, index)
                     : undefined
                 }
+                isFavoriteToggleBusy={isFavoriteToggleBusy}
               />
             ))}
           </div>
@@ -674,6 +691,7 @@ function ExerciseResultsList({
   favoriteExerciseIds,
   onSelectExercise,
   onToggleFavorite,
+  isFavoriteToggleBusy,
   onLoadMore,
 }: Pick<
   ExerciseSelectorModalProps,
@@ -685,6 +703,7 @@ function ExerciseResultsList({
   | 'favoriteExerciseIds'
   | 'onSelectExercise'
   | 'onToggleFavorite'
+  | 'isFavoriteToggleBusy'
   | 'onLoadMore'
 > & { active: boolean }) {
   const sentinelRef = useRef<HTMLDivElement>(null)
@@ -727,6 +746,7 @@ function ExerciseResultsList({
           isFavorite={favoriteExerciseIds.includes(exercise.id)}
           onSelectExercise={onSelectExercise}
           onToggleFavorite={onToggleFavorite}
+          isFavoriteToggleBusy={isFavoriteToggleBusy}
         />
       ))}
       <div ref={sentinelRef} className="h-2" />
@@ -752,6 +772,7 @@ function ExerciseSelectorListItem({
   isFavorite,
   onSelectExercise,
   onToggleFavorite,
+  isFavoriteToggleBusy,
 }: {
   exercise: ExerciseWithParsedFields
   rank?: number
@@ -759,6 +780,7 @@ function ExerciseSelectorListItem({
   isFavorite: boolean
   onSelectExercise: (exercise: ExerciseWithParsedFields) => void
   onToggleFavorite?: (exercise: ExerciseWithParsedFields) => void
+  isFavoriteToggleBusy?: boolean
 }) {
   const exerciseTitle = formatExerciseName(exercise.name)
 
@@ -814,6 +836,7 @@ function ExerciseSelectorListItem({
           exerciseTitle={exerciseTitle}
           isFavorite={isFavorite}
           onClick={() => onToggleFavorite(exercise)}
+          disabled={isFavoriteToggleBusy}
           className="flex-shrink-0"
         />
       )}

@@ -98,6 +98,25 @@ async function listRecentRows(supabase: SB, userId: string): Promise<WorkoutSetR
   return (data ?? []) as WorkoutSetRow[]
 }
 
+// Paged because PostgREST caps a response at 1000 rows and the catalog is larger.
+// `id` breaks name ties so no row is skipped or repeated between pages.
+async function listSuggestionCatalog(supabase: SB): Promise<CatalogExercise[]> {
+  const PAGE = 1000
+  const catalog: CatalogExercise[] = []
+  for (let from = 0; ; from += PAGE) {
+    const { data, error } = await table(supabase, 'exercises')
+      .select('id, name, category_id, tracking_type, equipment, primary_muscles, secondary_muscles')
+      .is('archived_at', null)
+      .order('name', { ascending: true })
+      .order('id', { ascending: true })
+      .range(from, from + PAGE - 1)
+    assertPostgresOk(error)
+    const rows = (data ?? []) as CatalogExercise[]
+    catalog.push(...rows)
+    if (rows.length < PAGE) return catalog
+  }
+}
+
 function rowUsedAt(row: WorkoutSetRow): string {
   return (
     row.workout_sessions?.start_time ||
@@ -254,7 +273,7 @@ export const exerciseDiscoveryQueries = {
     userId: string,
     params: { exerciseId?: string; muscle?: string; limit: number },
   ): Promise<SuggestedExerciseItem[]> {
-    const [currentExercise, favoritesResult, recentResult, catalogResult] = await Promise.all([
+    const [currentExercise, favoritesResult, recentResult, catalog] = await Promise.all([
       params.exerciseId
         ? exerciseCatalogQueries.getById(
             supabase as ReturnType<typeof createServerClient<Database>>,
@@ -267,18 +286,11 @@ export const exerciseDiscoveryQueries = {
         .eq('workout_sessions.user_id', userId)
         .order('created_at', { ascending: false })
         .limit(1000),
-      table(supabase, 'exercises')
-        .select(
-          'id, name, category_id, tracking_type, equipment, primary_muscles, secondary_muscles',
-        )
-        .is('archived_at', null)
-        .order('name', { ascending: true })
-        .range(0, 999),
+      listSuggestionCatalog(supabase),
     ])
     if (params.exerciseId && !currentExercise) notFound()
     assertPostgresOk(favoritesResult.error)
     assertPostgresOk(recentResult.error)
-    assertPostgresOk(catalogResult.error)
     const recentById = new Map<string, string>()
     for (const row of (recentResult.data ?? []) as WorkoutSetRow[]) {
       const usedAt = rowUsedAt(row)
@@ -291,7 +303,7 @@ export const exerciseDiscoveryQueries = {
       .slice(0, 25)
       .map(([id]) => id)
     const ranked = rankSuggestedExercises({
-      catalog: (catalogResult.data ?? []) as CatalogExercise[],
+      catalog,
       currentExercise,
       muscle: params.muscle,
       favoriteIds: new Set(

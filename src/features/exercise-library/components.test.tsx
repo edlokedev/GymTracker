@@ -63,7 +63,10 @@ function mockExerciseLibraryFetch({
 }: {
   favorites?: ExerciseWithParsedFields[]
   recent?: RecentExerciseItem[]
-  suggested?: SuggestedExerciseItem[]
+  // Pass a function to answer per anchor exercise, as the real API does.
+  suggested?:
+    | SuggestedExerciseItem[]
+    | ((anchorExerciseId: string | null) => SuggestedExerciseItem[])
 } = {}) {
   const exercise = makeExercise('bench-press', 'bench press')
   let storedFavorites = favorites
@@ -99,14 +102,18 @@ function mockExerciseLibraryFetch({
         return Response.json({ success: true, data: { items: recent } })
       }
       if (url.startsWith('/api/exercises/suggested')) {
-        return Response.json({ success: true, data: { items: suggested } })
+        const anchorExerciseId = new URL(url, 'http://localhost').searchParams.get('exerciseId')
+        const items = typeof suggested === 'function' ? suggested(anchorExerciseId) : suggested
+        return Response.json({ success: true, data: { items } })
       }
       if (url.startsWith('/api/exercises/search')) {
+        const query = new URL(url, 'http://localhost').searchParams.get('query') ?? ''
+        const items = exercise.name.includes(query) ? [exercise] : []
         return Response.json({
           success: true,
           data: {
-            items: [exercise],
-            total: 1,
+            items,
+            total: items.length,
             page: 1,
             totalPages: 1,
             hasMore: false,
@@ -222,6 +229,35 @@ describe('Exercise Library components', () => {
     )
   })
 
+  it('clears the search and filters from the empty state, and shows results again', async () => {
+    mockExerciseLibraryFetch()
+
+    renderWithQuery(
+      <ExerciseBrowser
+        initialFilters={{
+          category_id: ['strength'],
+          equipment: ['barbell'],
+          muscle_group: [],
+          query: 'no such exercise',
+        }}
+      />,
+    )
+
+    const emptyState = (await screen.findByText('No exercises found')).parentElement as HTMLElement
+    fireEvent.click(within(emptyState).getByRole('button', { name: 'Reset Filters' }))
+
+    expect(await screen.findByText('Bench Press')).toBeInTheDocument()
+    expect(navigateMock).toHaveBeenCalledWith({
+      search: {
+        category_id: undefined,
+        equipment: undefined,
+        muscle_group: undefined,
+        query: undefined,
+      },
+      replace: true,
+    })
+  })
+
   it('selects an exercise from the selector modal and closes it', async () => {
     const exercise = mockExerciseLibraryFetch()
     const onSelectExercise = vi.fn()
@@ -328,6 +364,61 @@ describe('Exercise Library components', () => {
     expect(screen.queryByRole('dialog')).toBeNull()
   })
 
+  it('blocks every picker star until the favourite being changed has saved', async () => {
+    authUser.current = { id: 'user-1' }
+    const frontSquat = makeExercise('front-squat', 'front squat')
+    mockExerciseLibraryFetch({
+      favorites: [frontSquat, makeExercise('back-squat', 'back squat')],
+      recent: [{ exercise: frontSquat, lastUsedAt: '2026-01-01T00:00:00Z', useCount: 1 }],
+      suggested: [{ exercise: makeExercise('hack-squat', 'hack squat'), score: 1, reasons: [] }],
+    })
+    const respond = globalThis.fetch
+    const releaseSaves: Array<() => void> = []
+    const savedUrls: string[] = []
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        if (init?.method === 'DELETE' || init?.method === 'POST') {
+          savedUrls.push(String(input))
+          await new Promise<void>((resolve) => releaseSaves.push(resolve))
+        }
+        return respond(input, init)
+      }),
+    )
+
+    renderWithQuery(
+      <ExerciseSelector
+        onSelectExercise={vi.fn()}
+        requestOpenSignal={1}
+        suggestFromExerciseId="squat"
+      />,
+    )
+    await screen.findByText('Hack Squat')
+    await screen.findByText('Bench Press')
+    const favourites = document.getElementById('exercise-picker-panel-favorites') as HTMLElement
+    fireEvent.click(screen.getByRole('tab', { name: /favourites/i }))
+    fireEvent.click(
+      await within(favourites).findByRole('button', { name: 'Remove Front Squat from favorites' }),
+    )
+
+    // Search results, Suggested, Recent and Favourites all hold their stars.
+    const stars = () =>
+      Array.from(document.querySelectorAll<HTMLButtonElement>('button[aria-pressed]'))
+    await waitFor(() => expect(within(favourites).queryByText('Front Squat')).toBeNull())
+    expect(stars()).toHaveLength(4)
+    for (const star of stars()) expect(star).toBeDisabled()
+
+    fireEvent.click(
+      within(favourites).getByRole('button', { name: 'Remove Back Squat from favorites' }),
+    )
+    expect(savedUrls).toEqual(['/api/exercise-favorites?exerciseId=front-squat'])
+
+    releaseSaves[0]()
+    await waitFor(() => {
+      for (const star of stars()) expect(star).toBeEnabled()
+    })
+  })
+
   it('shows the full recent list with use-count meta in the Recent tab', async () => {
     authUser.current = { id: 'user-1' }
     mockExerciseLibraryFetch({
@@ -414,6 +505,46 @@ describe('Exercise Library components', () => {
 
     fireEvent.change(screen.getByLabelText('Equipment'), { target: { value: 'barbell' } })
     await waitFor(() => expect(screen.queryByRole('region', { name: 'Suggested' })).toBeNull())
+  })
+
+  it('suggests replacements for the exercise being changed, and none when adding', async () => {
+    authUser.current = { id: 'user-1' }
+    mockExerciseLibraryFetch({
+      suggested: (anchorExerciseId) => [
+        {
+          exercise: makeExercise(`like-${anchorExerciseId}`, `like ${anchorExerciseId}`),
+          score: 1,
+          reasons: [],
+        },
+      ],
+    })
+    const picker = (openSignal: number, suggestFromExerciseId: string | null) => (
+      <ExerciseSelector
+        onSelectExercise={vi.fn()}
+        requestOpenSignal={openSignal}
+        suggestFromExerciseId={suggestFromExerciseId}
+      />
+    )
+    const closePicker = () =>
+      fireEvent.click(screen.getByRole('button', { name: 'Close exercise selector' }))
+
+    const { rerender } = renderWithQuery(picker(1, 'squat'))
+    const forSquat = await screen.findByRole('region', { name: 'Suggested' })
+    expect(within(forSquat).getByText('Like Squat')).toBeInTheDocument()
+
+    closePicker()
+    rerender(picker(2, 'row'))
+    await waitFor(() =>
+      expect(
+        within(screen.getByRole('region', { name: 'Suggested' })).getByText('Like Row'),
+      ).toBeInTheDocument(),
+    )
+    expect(screen.queryByText('Like Squat')).toBeNull()
+
+    closePicker()
+    rerender(picker(3, null))
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'Suggested' })).toBeNull()
   })
 
   it('resets to the Search tab when the picker is reopened', async () => {
