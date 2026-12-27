@@ -105,6 +105,41 @@ describe('GET /api/exercises/suggested', () => {
     expect(parsed.items[1].reasons).not.toContain('favorite')
   })
 
+  it('considers exercises beyond the first 1000 catalog rows', async () => {
+    // Names sort before the best match, so it lands on the second page.
+    const fillers = Array.from({ length: 1000 }, (_, index) => ({
+      ...baseExercise,
+      id: `filler-${index}`,
+      name: `Aaa ${index}`,
+      category_id: 'cat-2',
+      tracking_type: 'cardio',
+      equipment: 'machine',
+      primary_muscles: ['legs'],
+      secondary_muscles: [],
+    }))
+    const supabase = stubSupabase(
+      {
+        exercise_favorites: [],
+        workout_sessions: [],
+        workout_sets: [],
+        exercises: [baseExercise, ...fillers, { ...baseExercise, id: 'ex-z', name: 'Wide Press' }],
+      },
+      { userId: fakeUser.id, parentRefs },
+    )
+
+    const res = await runRoute({
+      contract: exercisesSuggestedContract,
+      method: 'GET',
+      handler: getSuggestedExercises,
+      user: fakeUser,
+      supabase,
+      query: { exerciseId: 'ex-1', limit: '3' },
+    })
+
+    const parsed = exercisesSuggestedContract.methods.GET.response.parse(res.body.data)
+    expect(parsed.items.map((item) => item.exercise.id)).toEqual(['ex-z'])
+  })
+
   it('GET returns 400 without exercise or muscle context', async () => {
     const res = await runRoute({
       contract: exercisesSuggestedContract,

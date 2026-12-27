@@ -10,6 +10,7 @@ interface ExerciseGridProps {
   hasMore?: boolean
   onSelectExercise: (exercise: ExerciseWithParsedFields) => void
   onLoadMore?: () => void
+  onResetFilters: () => void
   // Favourite-star wiring. When onToggleFavorite is absent no star renders.
   favoriteExerciseIds?: Set<string>
   onToggleFavorite?: (exercise: ExerciseWithParsedFields) => void
@@ -25,6 +26,7 @@ export default function ExerciseGrid({
   hasMore = false,
   onSelectExercise,
   onLoadMore,
+  onResetFilters,
   favoriteExerciseIds,
   onToggleFavorite,
   togglingFavoriteId = null,
@@ -109,7 +111,8 @@ export default function ExerciseGrid({
           Try adjusting your filters or search terms to find the exercises you're looking for.
         </p>
         <button
-          onClick={() => window.location.reload()}
+          type="button"
+          onClick={onResetFilters}
           className="inline-flex items-center px-4 py-2 text-sm font-medium text-blue-600 dark:text-blue-400 
                    border border-blue-600 dark:border-blue-400 rounded-md
                    hover:bg-blue-50 dark:hover:bg-blue-900/20 

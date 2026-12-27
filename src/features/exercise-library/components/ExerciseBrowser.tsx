@@ -206,6 +206,7 @@ export default function ExerciseBrowser({ initialFilters }: ExerciseBrowserProps
               hasMore={library.hasMore}
               onSelectExercise={selectExercise}
               onLoadMore={library.actions.loadMore}
+              onResetFilters={library.actions.resetFilters}
               favoriteExerciseIds={library.favoriteExerciseIdSet}
               onToggleFavorite={favoriteToggleHandler}
               togglingFavoriteId={library.togglingFavoriteId}
