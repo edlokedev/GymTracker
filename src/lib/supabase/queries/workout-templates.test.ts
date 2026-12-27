@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { BadRequestError } from '../../api/errors'
+import { BadRequestError, NotFoundError } from '../../api/errors'
 import type { AppSupabaseClient } from '../query-client'
 import { workoutTemplateQueries } from './workout-templates'
 
@@ -249,6 +249,74 @@ describe('workoutTemplateQueries', () => {
       ).rejects.toBeInstanceOf(BadRequestError)
 
       expect(states.workout_templates.ops.some((o) => o.name === 'insert')).toBe(false)
+    })
+  })
+
+  describe('update()', () => {
+    function arrange(error: { code?: string; message?: string } | null = null) {
+      const { client, states } = makeClient({
+        workout_templates: { singleData: templateRow },
+        workout_template_exercises: { data: [] },
+        exercises: { data: [] },
+      })
+      const rpc = vi.fn().mockResolvedValue({ data: null, error })
+      return { client: Object.assign(client, { rpc }) as AppSupabaseClient, states, rpc }
+    }
+
+    it('saves the details and the exercises in one database call', async () => {
+      const { client, states, rpc } = arrange()
+
+      const saved = await workoutTemplateQueries.update(client, 'template-1', {
+        name: 'Push Day',
+        notes: 'Heavy',
+        exercises: [{ exerciseId: 'bench', targetSets: 3, notes: 'pause' }, { exerciseId: 'row' }],
+      })
+
+      expect(saved?.id).toBe('template-1')
+      expect(rpc.mock.calls).toEqual([
+        [
+          'update_workout_template',
+          {
+            p_template_id: 'template-1',
+            p_patch: { name: 'Push Day', notes: 'Heavy' },
+            p_exercises: [
+              { exercise_id: 'bench', target_sets: 3, notes: 'pause' },
+              { exercise_id: 'row', target_sets: null, notes: null },
+            ],
+          },
+        ],
+      ])
+      const writes = Object.values(states)
+        .flatMap((state) => state.ops)
+        .filter((op) => ['insert', 'update', 'delete'].includes(op.name))
+      expect(writes).toEqual([])
+    })
+
+    it('leaves the exercises alone when none are given', async () => {
+      const { client, rpc } = arrange()
+      await workoutTemplateQueries.update(client, 'template-1', { is_archived: true })
+      expect(rpc.mock.calls[0][1]).toEqual({
+        p_template_id: 'template-1',
+        p_patch: { is_archived: true },
+        p_exercises: null,
+      })
+    })
+
+    it('reports a template that is missing or not yours as not found', async () => {
+      const { client } = arrange({ code: 'GYM04', message: 'workout template not found' })
+      await expect(
+        workoutTemplateQueries.update(client, 'template-1', { name: 'x' }),
+      ).rejects.toBeInstanceOf(NotFoundError)
+    })
+
+    it('rejects exercises that are not a list before saving anything', async () => {
+      const { client, rpc } = arrange()
+      await expect(
+        workoutTemplateQueries.update(client, 'template-1', {
+          exercises: 'bench' as unknown as [],
+        }),
+      ).rejects.toBeInstanceOf(BadRequestError)
+      expect(rpc).not.toHaveBeenCalled()
     })
   })
 })
