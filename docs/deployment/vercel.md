@@ -1,8 +1,8 @@
-# Deploying GymTracker to Vercel with Supabase
+# Deploying Gymmie to Vercel with Supabase
 
 This guide walks through provisioning Supabase, applying schema and seed data,
 configuring Google OAuth, and deploying the app to Vercel. It assumes you have
-the Supabase CLI (`supabase --version`), Node 20+, and a Vercel account.
+the Supabase CLI (`supabase --version`), Bun, Node 24, and a Vercel account.
 
 ## 1. Provision a Supabase project
 
@@ -24,7 +24,7 @@ the Supabase CLI (`supabase --version`), Node 20+, and a Vercel account.
 
 ## 2. Apply database migrations
 
-From the repo root:
+For a new, empty project, from the repo root:
 
 ```bash
 supabase login
@@ -33,7 +33,12 @@ supabase db push
 ```
 
 `db push` applies every file under `supabase/migrations/` to the linked remote
-project. Re-run it whenever you add new migrations.
+project.
+
+**Existing production database:** don't use `db push`. Its migration history
+was recorded under other version numbers than the files here, so the CLI sees a
+mismatch. Apply each new migration on its own, and before deploying the code
+that needs it.
 
 ## 3. Seed the exercise catalog
 
@@ -44,92 +49,45 @@ machine (your laptop or CI), never from the browser.
 # PowerShell
 $env:SUPABASE_URL = "https://<ref>.supabase.co"
 $env:SUPABASE_SECRET_KEY = "sb_secret_..."
-npm run supabase:seed-exercises
+bun run supabase:seed-exercises
 
 # bash/zsh
 export SUPABASE_URL="https://<ref>.supabase.co"
 export SUPABASE_SECRET_KEY="sb_secret_..."
-npm run supabase:seed-exercises
+bun run supabase:seed-exercises
 ```
 
 The seeder is idempotent — running it twice should not duplicate rows.
 
 ## 4. Configure Google OAuth on Supabase
 
-GymTracker's Better Auth setup already has a Google OAuth client. Reuse the
-same Client ID / Client Secret here:
-
-1. Supabase dashboard → **Authentication → Providers → Google**.
-2. Enable the provider and paste the existing `GOOGLE_CLIENT_ID` and
-   `GOOGLE_CLIENT_SECRET`.
-3. Under **Authentication → URL Configuration**:
-   - Set **Site URL** to your Vercel domain (e.g. `https://gymtracker.vercel.app`).
-   - Add **Redirect URLs**:
-     - `https://<your-vercel-domain>/auth/callback`
-     - `http://localhost:3000/auth/callback`
-4. In Google Cloud Console, add the same two URLs as **Authorized redirect URIs**
-   on the OAuth client. Supabase's docs explain the full PKCE flow if you need
-   a primer.
+Follow [../oauth-setup.md](../oauth-setup.md).
 
 ## 5. Configure the Vercel project
 
 1. Import the GitHub repo into Vercel. Vercel will detect a Vite project — that
    is fine, the bundled `vercel.json` overrides framework detection so the
    TanStack Start Nitro build wins.
-2. Open **Settings → Environment Variables** and add the values from
-   `.env.example`. Mark each one with the environments you want it in
-   (Production, Preview, Development).
+2. Open **Settings → Environment Variables** and add these from `.env.example`,
+   for the environments you want them in (Production, Preview, Development):
+   - `SUPABASE_URL` and `VITE_SUPABASE_URL`
+   - `SUPABASE_PUBLISHABLE_KEY` and `VITE_SUPABASE_PUBLISHABLE_KEY`
+   - `VITE_SITE_URL`: the public address (`https://...`), for Production only.
+     On Preview, leave it unset so sign-in returns to the preview.
 
-   Secrets — store as **Encrypted** (the default):
-   - `SUPABASE_URL`
-   - `SUPABASE_PUBLISHABLE_KEY`
-   - `SUPABASE_SECRET_KEY`
-   - `GOOGLE_CLIENT_ID`
-   - `GOOGLE_CLIENT_SECRET`
-   - `BETTER_AUTH_SECRET`
+   The `VITE_` values are built into the browser code. Never give the secret
+   key a `VITE_` name; only the catalog seeder needs it, so it does not have to
+   be on Vercel.
 
-   Public (read by the browser bundle) — also Encrypted is fine; the
-   `VITE_` prefix means Vite inlines them at build time:
-   - `VITE_SUPABASE_URL`
-   - `VITE_SUPABASE_PUBLISHABLE_KEY`
-   - `VITE_SITE_URL` — set to the public domain (`https://...`).
-
-   Build target:
-   - `SERVER_PRESET=vercel`
-
-   Do **not** set `DATABASE_URL` on Vercel — the SQLite path will not work in
-   a serverless environment and is only used by the legacy code paths locally.
+`vercel.json` already sets the build command, including `SERVER_PRESET=vercel`.
 
 ## 6. Deploy
 
-Push to your default branch (or click **Deploy** in the Vercel UI). Once the
-build succeeds, browse to the deployed URL and run through the Google sign-in
-flow. The callback should land at `/auth/callback` and bounce you to `/` with
-an authenticated session cookie set.
+A push to `main` or a pull request builds a **preview**. Production changes only
+when a build is promoted:
 
-## 7. Known incomplete — read before going to production
-
-The Supabase migration is being landed in slices. As of this commit:
-
-- **Better Auth + SQLite are still in the repo.** `src/lib/auth/config.ts`,
-  `src/lib/auth/client.ts`, `src/lib/auth/context.tsx`, and the `/api/auth/*`
-  routes still wire up Better Auth against `better-sqlite3`.
-- **`better-sqlite3` does not run on Vercel** — it is a native module that
-  cannot be compiled for the serverless runtime. Any request that hits the
-  legacy Better Auth handlers or the old query layer will crash in production.
-- The new `SupabaseAuthProvider` (`src/lib/auth/supabase-context.tsx`) is
-  exported but **not yet wired into `src/routes/__root.tsx`**. Wiring it in
-  is intentionally left as the integrator's flip step.
-
-Path forward to make production safe:
-
-1. Wire `<SupabaseAuthProvider>` into `__root.tsx` in place of `<AuthProvider>`.
-2. Update `Header.tsx` / `GoogleLoginButton.tsx` to import `useSupabaseAuth`
-   instead of `useAuth`.
-3. Land the data-access stream (workout sessions / sets / aggregates) on
-   Supabase Postgres.
-4. Delete `src/lib/auth/{config,client,context,index}.ts`, the
-   `src/routes/api/auth*` routes, `src/lib/database/`, and remove
-   `better-auth`, `better-sqlite3`, and `DATABASE_URL` from the env contract.
-5. Re-deploy and verify Google sign-in, workout CRUD, calendar, and progress
-   end-to-end on Vercel.
+1. Apply any new migration first (section 2).
+2. Check the preview of `main`.
+3. Promote it in the Vercel dashboard.
+4. Open the live address and check that sign-in lands on `/` and that workouts
+   load. To go back, promote the previous production build again.

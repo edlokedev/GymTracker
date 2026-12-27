@@ -32,7 +32,7 @@ This is also an Odin project (migrated 2026-06-15). The root `AGENTS.md` is the 
 
 ## Style
 
-Caveman mode, always: drop articles, filler, pleasantries, hedging. Fragments OK. Abbreviate DB/auth/config/req/res/fn/impl. Technical terms exact; code blocks unchanged.
+Terse working, readable replies: keep thinking and working notes terse, with technical facts exact. Replies to the operator are plain, complete sentences, answer first.
 
 - Direct impl after reading the codebase.
 - Don't revert user changes unless asked.
