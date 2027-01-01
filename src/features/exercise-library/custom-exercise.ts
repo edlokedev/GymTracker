@@ -41,8 +41,7 @@ export interface CustomExerciseDraftErrors {
 }
 
 export type ValidateResult =
-  | { ok: true; value: CustomExercisePayload }
-  | { ok: false; errors: CustomExerciseDraftErrors }
+  { ok: true; value: CustomExercisePayload } | { ok: false; errors: CustomExerciseDraftErrors }
 
 export const emptyCustomExerciseDraft: CustomExerciseDraft = {
   name: '',

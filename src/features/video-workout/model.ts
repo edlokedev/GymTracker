@@ -161,8 +161,7 @@ export interface VideoFormValue {
 export type VideoFormErrors = Partial<Record<keyof VideoFormInput, string>>
 
 export type VideoFormResult =
-  | { ok: true; value: VideoFormValue }
-  | { ok: false; errors: VideoFormErrors }
+  { ok: true; value: VideoFormValue } | { ok: false; errors: VideoFormErrors }
 
 export function validateVideoForm(input: VideoFormInput, now: Date): VideoFormResult {
   const errors: VideoFormErrors = {}
